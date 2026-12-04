@@ -36,13 +36,6 @@ Inside psql:
    ```sql
    SELECT extname FROM pg_extension WHERE extname = 'vector';
    SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;
-   SELECT schemaname, tablename, rowsecurity, forc e
-   FROM pg_tables
-   WHERE schemaname = 'public';
-   ```
-
-For RLS flags, use this valid query instead of the abbreviated example above:
-
    ```sql
    SELECT c.relname AS table_name,
           c.relrowsecurity AS rls_enabled,
