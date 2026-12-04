@@ -42,7 +42,27 @@ jobs:
         run: |
           psql -h localhost -U schema_test -d customer_rag_test \
             -v ON_ERROR_STOP=1 -c "SELECT extname FROM pg_extension WHERE extname = 'vector';"
-          psql -h localhost -U schema_test -d customer_rag_test \
-            -v ON_ERROR_STOP=1 -c "SELECT count(*) >= 20 AS expected_tables FROM pg_tables WHERE schemaname = 'public';"
-          psql -h localhost -U schema_test -d customer_rag_test \
-            -v ON_ERROR_STOP=1 -c "SELECT count(*) >= 20 AS rls_tables FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity AND c.relforcerowsecurity;"
+          psql -h localhost -U schema_test -d customer_rag_test -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          DECLARE
+            table_count integer;
+            rls_count integer;
+          BEGIN
+            SELECT count(*) INTO table_count
+            FROM pg_tables WHERE schemaname = 'public';
+            IF table_count < 25 THEN
+              RAISE EXCEPTION 'Expected at least 25 public tables, found %', table_count;
+            END IF;
+
+            SELECT count(*) INTO rls_count
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public'
+              AND c.relkind = 'r'
+              AND c.relrowsecurity
+              AND c.relforcerowsecurity;
+            IF rls_count < 23 THEN
+              RAISE EXCEPTION 'Expected at least 23 RLS-protected tables, found %', rls_count;
+            END IF;
+          END $;
+          SQL
