@@ -79,7 +79,7 @@ CREATE TABLE membership_roles (
   FOREIGN KEY (tenant_id, membership_id)
     REFERENCES tenant_memberships(tenant_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, granted_by_membership_id)
-    REFERENCES tenant_memberships(tenant_id, id) ON DELETE SET NULL
+    REFERENCES tenant_memberships(tenant_id, id) ON DELETE RESTRICT
 );
 
 -- Customer records are not login accounts. Link a customer to one or more customer memberships.
@@ -425,15 +425,20 @@ CREATE TABLE audit_logs (
 
 CREATE TABLE refresh_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  tenant_id uuid NOT NULL,
+  tenant_membership_id uuid NOT NULL,
   token_hash char(64) NOT NULL UNIQUE,
   family_id uuid NOT NULL,
   expires_at timestamptz NOT NULL,
   revoked_at timestamptz,
-  replaced_by_session_id uuid REFERENCES refresh_sessions(id),
+  replaced_by_session_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
-  last_used_at timestamptz
+  last_used_at timestamptz,
+  UNIQUE (tenant_id, id),
+  FOREIGN KEY (tenant_id, tenant_membership_id)
+    REFERENCES tenant_memberships(tenant_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id, replaced_by_session_id)
+    REFERENCES refresh_sessions(tenant_id, id)
 );
 
 -- Query and operational indexes.
@@ -453,7 +458,8 @@ CREATE INDEX ix_tickets_status_created ON support_tickets(tenant_id, status, cre
 CREATE INDEX ix_tool_logs_conversation_created ON tool_execution_logs(tenant_id, conversation_id, started_at DESC);
 CREATE INDEX ix_retrieval_logs_conversation_created ON retrieval_logs(tenant_id, conversation_id, created_at DESC);
 CREATE INDEX ix_audit_logs_tenant_created ON audit_logs(tenant_id, created_at DESC);
-CREATE INDEX ix_refresh_sessions_user_expiry ON refresh_sessions(user_id, expires_at);
+CREATE INDEX ix_refresh_sessions_membership_expiry
+  ON refresh_sessions(tenant_id, tenant_membership_id, expires_at);
 
 -- Enable and FORCE tenant isolation on every tenant-owned table.
 -- The API must set the tenant context inside each transaction after verifying membership.
@@ -462,12 +468,12 @@ DECLARE
   table_name text;
 BEGIN
   FOREACH table_name IN ARRAY ARRAY[
-    'tenants', 'tenant_memberships', 'membership_roles', 'customers',
+    'tenant_memberships', 'membership_roles', 'customers',
     'customer_user_access', 'products', 'subscriptions', 'payments',
     'documents', 'document_versions', 'document_chunks', 'document_role_grants',
     'ingestion_jobs', 'conversations', 'messages', 'support_tickets',
     'tool_execution_logs', 'retrieval_logs', 'retrieval_log_chunks', 'feedback',
-    'evaluation_runs', 'audit_logs'
+    'evaluation_runs', 'audit_logs', 'refresh_sessions'
   ]
   LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', table_name);
@@ -477,7 +483,14 @@ BEGIN
       table_name
     );
   END LOOP;
-END $$;
+END $;
+
+-- The tenant registry is keyed by id rather than tenant_id.
+ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenants FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON tenants
+  USING (id = app.current_tenant_id())
+  WITH CHECK (id = app.current_tenant_id());
 
 COMMIT;
 
