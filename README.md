@@ -1,42 +1,140 @@
 # Enterprise Customer RAG Knowledge Assistant
 
-A portfolio project for a secure customer-support knowledge assistant combining enterprise RAG, customer-specific data access, controlled support workflows and evaluation.
+> A secure, tenant-aware AI support assistant that connects product knowledge with authorized customer context and controlled human escalation.
 
-## Project status
+**Advanced RAG · AI Application Engineering · Secure Data Integration · Agentic Workflows**
 
-**Phase 1 — database foundation:** initial PostgreSQL/pgvector schema and local Docker setup committed. Application APIs, authentication, ingestion workers, retrieval, UI and evaluation are not implemented yet.
+**Status:** In Development — design and database foundation published  
+**Project format:** Independent portfolio project · Synthetic data only
 
-## Database foundation
+[Architecture](docs/architecture.md) · [Requirements](docs/requirements.md) · [Database design](docs/database-design.md) · [Threat model](docs/threat-model.md) · [Evaluation plan](docs/evaluation-plan.md) · [Roadmap](docs/roadmap.md)
 
-- PostgreSQL 16 + pgvector
-- Tenant-scoped membership and role model
-- Explicit mapping between customer logins and customer records
-- Composite tenant-safe foreign keys
-- Row-level security policies
-- Versioned documents, chunks, dense embeddings and full-text search
-- Conversations, tickets, tool logs, retrieval evidence, feedback and audit records
-- Hashed refresh-session records
+---
 
-## Run locally
+## Why this project?
 
-1. Copy `.env.example` to `.env` and set a strong local password.
-2. Run `docker compose up -d db`.
-3. Follow the verification and security notes in [database/README.md](database/README.md).
+Support teams often search across product manuals, troubleshooting guides, customer records, and ticketing tools to answer a single question. A basic chatbot cannot safely solve this problem: it may invent answers, expose another customer's data, or trigger an action without the right permission.
 
-The SQL baseline is [database/schema.sql](database/schema.sql); the data model and security boundaries are documented in [docs/database-design.md](docs/database-design.md).
+This project designs an enterprise-style support assistant that retrieves evidence, checks customer access, explains what it knows, and escalates when it should not answer.
 
-## Scope and safety
+## Product concept
 
-This repository uses synthetic/demo data only. Do not add employer, customer, production, payment-card or credential data. The LLM is never an authorization authority and must not execute arbitrary SQL. Ticket creation is a controlled server-side operation.
+A support agent or customer asks a question through a web console. The application authenticates the user, resolves their tenant and permissions, retrieves approved knowledge, optionally fetches authorized customer context, and then produces a cited answer or a controlled escalation.
 
-## Planned implementation sequence
+```mermaid
+flowchart LR
+    USER[Support user] --> UI[Support console]
+    UI --> API[FastAPI]
+    API --> AUTH[Identity, tenant & RBAC checks]
+    AUTH --> FLOW[Bounded support workflow]
+    FLOW --> RET[Hybrid RAG retrieval]
+    RET --> KB[(Versioned product knowledge)]
+    FLOW --> CRM[Customer data adapter]
+    CRM --> CDB[(Authorized customer context)]
+    FLOW --> LLM[LLM provider adapter]
+    FLOW --> ESC[Human escalation]
+    ESC --> TICK[Ticketing adapter]
+    API --> OBS[Tracing, evaluation & cost telemetry]
+```
 
-1. Database baseline and local setup
-2. Backend configuration, SQLAlchemy models and Alembic migration workflow
-3. Authentication, tenant membership and authorization tests
-4. Document ingestion and hybrid retrieval
-5. Customer-data adapters and bounded LangGraph workflow
-6. Controlled escalation and ticket creation
-7. Evaluation, observability, frontend and CI
+See [Architecture](docs/architecture.md) for the request lifecycle, trust boundaries, and component responsibilities.
 
-Performance and quality metrics are targets until measured by the project's evaluation suite.
+## V1 capability design
+
+| Capability | What the system is designed to do |
+|---|---|
+| Enterprise knowledge RAG | Dense + sparse retrieval, rank fusion, reranking, grounded responses, source citations |
+| Customer-aware support | Fetch customer context through scoped adapters after authorization |
+| Multi-tenant security | Tenant membership, RBAC, row-level security, tenant-safe relationships |
+| Bounded agent workflow | Explicit states, controlled retries, timeouts, and deterministic policy gates |
+| Human escalation | Route unresolved or sensitive requests to support |
+| Controlled ticket creation | Validated, allow-listed, idempotent, auditable ticket action |
+| Knowledge lifecycle | Source tracking, immutable document versions, chunking, re-indexing, deletion propagation |
+| Quality & operations | Retrieval/answer evaluation, security regression, latency, token and cost telemetry |
+
+## Architecture decisions
+
+- **Modular monolith:** one backend application with clear module boundaries; no premature microservices.
+- **FastAPI + Python:** typed APIs and integration services.
+- **LangGraph:** bounded workflow orchestration; not an unrestricted autonomous agent.
+- **PostgreSQL + pgvector:** relational system of record, dense embeddings, and PostgreSQL full-text search.
+- **React + TypeScript:** planned support-facing web experience.
+- **Provider adapters:** isolate model, customer-system, and ticketing integrations.
+- **Langfuse + structured telemetry:** planned tracing and LLM observability.
+- **Docker Compose:** reproducible local development environment.
+
+These are planned application-level choices unless explicitly marked as implemented below.
+
+## Repository status — honest implementation tracking
+
+| Area | Current status |
+|---|---|
+| PostgreSQL/pgvector schema baseline | Published; automated validation workflow configured |
+| Docker Compose and environment template | Published |
+| Database setup/security notes | Published |
+| Logical database design | Published |
+| Product requirements | Documented in this showcase baseline |
+| Application architecture | Documented in this showcase baseline |
+| Threat model | Documented in this showcase baseline |
+| Evaluation plan | Documented in this showcase baseline |
+| FastAPI, authentication and authorization | Not implemented |
+| Ingestion and retrieval pipeline | Not implemented |
+| LangGraph workflow and provider adapters | Not implemented |
+| React UI and runnable end-to-end demo | Not implemented |
+| Measured evaluation results | Not available yet |
+
+**Important:** A schema and design documents do not make this a completed or production-ready application. Features will be marked implemented only after code and relevant tests exist. Metrics are targets until measured.
+
+## Data and security boundaries
+
+- Use synthetic users, tenants, customers, product documents, and support tickets in the demo.
+- Never commit employer, client, production, payment-card, credential, or personal customer data.
+- Tenant identity comes from verified authentication and membership—not free text, request payloads, or model output.
+- The LLM is not an authorization authority and cannot execute arbitrary SQL or code.
+- Retrieved documents and customer API responses are untrusted data.
+- No autonomous refunds, payments, subscription changes, or other high-impact account mutations in V1.
+
+Read the [Threat Model](docs/threat-model.md) and [Database Design](docs/database-design.md).
+
+## Local database foundation
+
+The repository includes a PostgreSQL 16 + pgvector schema and Docker Compose setup.
+
+1. Copy the environment template to .env.
+2. Set a strong local-only database password.
+3. Start the database with docker compose up -d db.
+4. Follow [database setup and verification](database/README.md).
+
+The schema initialization script runs only when the PostgreSQL data volume is first created. Editing the SQL file does not migrate an existing volume. Use a separate least-privilege, non-owner runtime role before connecting an application; the bootstrap database role is for local initialization only.
+
+## Showcase scenarios planned
+
+1. Answer a product question with citations to approved documentation.
+2. Walk a support agent through a troubleshooting procedure.
+3. Answer an account-specific question using only authorized customer context.
+4. Deny a cross-tenant document or customer-record request.
+5. Abstain when evidence is missing, stale, or conflicting.
+6. Escalate a sensitive or unresolved issue and create one validated support ticket.
+
+All demo identities and records will be synthetic.
+
+## Delivery roadmap
+
+1. Showcase baseline: product brief, requirements, architecture, data model, threat model, evaluation plan.
+2. Data foundation: migrations, least-privilege database role, tenant-isolation tests, synthetic seed data.
+3. Backend foundation: FastAPI, authentication, tenant authorization, API contracts.
+4. Knowledge pipeline: ingestion, versioning, chunking, hybrid indexes, deletion lifecycle.
+5. RAG workflow: hybrid retrieval, reranking, citation validation, abstention, LangGraph.
+6. Customer context and escalation: scoped adapters, mock ticketing, idempotency, audit.
+7. Evaluation and observability: regression suite, security gates, traces, cost/latency metrics.
+8. Demo release: React UI, clean Docker quick start, screenshots, reproducible case study.
+
+Full milestones and exit criteria: [Roadmap](docs/roadmap.md).
+
+## Success criteria
+
+The project becomes a **runnable MVP showcase** only when a new user can start it from a clean checkout, execute the core scenarios, and reproduce published test results. The release gate includes zero unauthorized disclosures in the security test suite, citation/abstention checks, idempotent ticket actions, and documented retrieval/latency/cost measurements.
+
+---
+
+*Independent portfolio project. Not affiliated with or endorsed by any employer, customer, or technology vendor.*
