@@ -1,5 +1,9 @@
 # Enterprise Customer RAG Knowledge Assistant
 
+<p align="center">
+  <img src="assets/repository-banner.svg" alt="Enterprise Customer RAG Knowledge Assistant — Advanced RAG, secure customer context and human escalation" width="100%" />
+</p>
+
 > A secure, tenant-aware AI support assistant that connects product knowledge with authorized customer context and controlled human escalation.
 
 ![Database schema validation](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/workflows/database-schema.yml/badge.svg)
@@ -9,7 +13,7 @@
 **Status:** In Development — design and database foundation published  
 **Project format:** Independent portfolio project · Synthetic data only
 
-[Architecture](docs/architecture.md) · [Requirements](docs/requirements.md) · [Database design](docs/database-design.md) · [Threat model](docs/threat-model.md) · [Evaluation plan](docs/evaluation-plan.md) · [Roadmap](docs/roadmap.md)
+[Architecture](docs/architecture.md) · [Showcase overview](docs/showcase-overview.md) · [Demo scenarios](docs/demo-scenarios.md) · [Requirements](docs/requirements.md) · [Database design](docs/database-design.md) · [Threat model](docs/threat-model.md) · [Evaluation plan](docs/evaluation-plan.md) · [Roadmap](docs/roadmap.md)
 
 ---
 
@@ -23,21 +27,7 @@ This project designs an enterprise-style support assistant that retrieves eviden
 
 A support agent or customer asks a question through a web console. The application authenticates the user, resolves their tenant and permissions, retrieves approved knowledge, optionally fetches authorized customer context, and then produces a cited answer or a controlled escalation.
 
-```mermaid
-flowchart LR
-    USER[Support user] --> UI[Support console]
-    UI --> API[FastAPI]
-    API --> AUTH[Identity, tenant & RBAC checks]
-    AUTH --> FLOW[Bounded support workflow]
-    FLOW --> RET[Hybrid RAG retrieval]
-    RET --> KB[(Versioned product knowledge)]
-    FLOW --> CRM[Customer data adapter]
-    CRM --> CDB[(Authorized customer context)]
-    FLOW --> LLM[LLM provider adapter]
-    FLOW --> ESC[Human escalation]
-    ESC --> TICK[Ticketing adapter]
-    API --> OBS[Tracing, evaluation & cost telemetry]
-```
+![System architecture](docs/assets/system-architecture.svg)\n\n*Logical target architecture. Application modules shown here are planned until marked implemented in the status table.*
 
 See [Architecture](docs/architecture.md) for the request lifecycle, trust boundaries, and component responsibilities.
 
@@ -109,16 +99,9 @@ The repository includes a PostgreSQL 16 + pgvector schema and Docker Compose set
 
 The schema initialization script runs only when the PostgreSQL data volume is first created. Editing the SQL file does not migrate an existing volume. Use a separate least-privilege, non-owner runtime role before connecting an application; the bootstrap database role is for local initialization only.
 
-## Showcase scenarios planned
+## Showcase scenarios
 
-1. Answer a product question with citations to approved documentation.
-2. Walk a support agent through a troubleshooting procedure.
-3. Answer an account-specific question using only authorized customer context.
-4. Deny a cross-tenant document or customer-record request.
-5. Abstain when evidence is missing, stale, or conflicting.
-6. Escalate a sensitive or unresolved issue and create one validated support ticket.
-
-All demo identities and records will be synthetic.
+The repeatable, synthetic demo scripts are documented in [Demo scenarios](docs/demo-scenarios.md): cited product answers, troubleshooting, authorized customer context, cross-customer and cross-tenant denial, prompt-injection resistance, abstention, and idempotent human escalation. These are planned test scenarios, not claims that the workflows are already implemented.
 
 ## Delivery roadmap
 
@@ -131,7 +114,7 @@ All demo identities and records will be synthetic.
 7. Evaluation and observability: regression suite, security gates, traces, cost/latency metrics.
 8. Demo release: React UI, clean Docker quick start, screenshots, reproducible case study.
 
-Full milestones and exit criteria: [Roadmap](docs/roadmap.md).
+Full milestones and exit criteria: [Roadmap](docs/roadmap.md).\n\n## Screenshots and evidence\n\nNo application screenshots are published yet because the end-to-end UI and workflows are not implemented. The [demo guide](docs/demo-scenarios.md) defines the six screenshots to capture after each flow is runnable. We will publish only genuine runs with synthetic data and measured results.
 
 ## Success criteria
 
