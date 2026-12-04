@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
+<title id="title">Enterprise Customer RAG Knowledge Assistant</title>
+<desc id="desc">Advanced RAG, secure customer context, and human escalation for multi-tenant customer support.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#06142e"/><stop offset=".55" stop-color="#092653"/><stop offset="1" stop-color="#041126"/></linearGradient>
+  <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#23e4ff"/><stop offset="1" stop-color="#1687ff"/></linearGradient>
+  <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1600" height="520" rx="28" fill="url(#bg)"/>
+<g fill="#1687ff" opacity=".22"><circle cx="80" cy="80" r="3"/><circle cx="112" cy="80" r="3"/><circle cx="144" cy="80" r="3"/><circle cx="80" cy="112" r="3"/><circle cx="112" cy="112" r="3"/><circle cx="144" cy="112" r="3"/><circle cx="1470" cy="405" r="3"/><circle cx="1502" cy="405" r="3"/><circle cx="1534" cy="405" r="3"/><circle cx="1470" cy="437" r="3"/><circle cx="1502" cy="437" r="3"/><circle cx="1534" cy="437" r="3"/></g>
+<path d="M0 400 C250 320 360 480 610 400 S980 300 1190 390 S1450 470 1600 370" fill="none" stroke="#147cff" stroke-width="2" opacity=".35"/>
+<path d="M0 420 C250 340 360 500 610 420 S980 320 1190 410 S1450 490 1600 390" fill="none" stroke="url(#cyan)" stroke-width="3" opacity=".75"/>
+<text x="82" y="150" fill="#f4f8ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="58" font-weight="750">Enterprise Customer</text>
+<text x="82" y="222" fill="#21d9ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="66" font-weight="800">RAG Knowledge Assistant</text>
+<text x="84" y="275" fill="#d2e6ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="25">Advanced RAG  ·  Secure Customer Context  ·  Human Escalation</text>
+<g transform="translate(88 340)" font-family="Inter,Segoe UI,Arial,sans-serif">
+  <g fill="none" stroke="url(#cyan)" stroke-width="3"><path d="M18 8 L42 18 V42 C42 60 30 72 18 80 C6 72 -6 60 -6 42 V18 Z"/><path d="M7 42 l9 9 19 -22"/></g>
+  <text x="60" y="35" fill="#e5f2ff" font-size="20" font-weight="650">Multi-tenant security</text>
+  <text x="60" y="61" fill="#9fc8ef" font-size="15">Tenant-scoped access</text>
+  <path d="M300 0 V82" stroke="#1b75ba" opacity=".8"/>
+  <g transform="translate(340 8)" fill="none" stroke="url(#cyan)" stroke-width="3"><circle cx="28" cy="28" r="22"/><path d="M44 44 l18 18 M18 28 h20 M28 18 v20"/></g>
+  <text x="410" y="35" fill="#e5f2ff" font-size="20" font-weight="650">Hybrid retrieval</text>
+  <text x="410" y="61" fill="#9fc8ef" font-size="15">Dense + lexical + reranking</text>
+  <path d="M690 0 V82" stroke="#1b75ba" opacity=".8"/>
+  <g transform="translate(730 8)" fill="none" stroke="url(#cyan)" stroke-width="3"><path d="M5 58 V12 h52 v46 M16 45 V32 M30 45 V22 M44 45 V15"/></g>
+  <text x="805" y="35" fill="#e5f2ff" font-size="20" font-weight="650">Observable quality</text>
+  <text x="805" y="61" fill="#9fc8ef" font-size="15">Evaluation · latency · cost</text>
+</g>
+<g transform="translate(1160 112)" filter="url(#glow)" stroke="url(#cyan)" fill="none" stroke-width="3">
+ <rect x="0" y="0" width="330" height="190" rx="22" opacity=".18" fill="#0c4b87"/>
+ <g transform="translate(25 52)"><path d="M0 0 h46 l18 18 v48 H0 Z M46 0 v18 h18 M12 30 h36 M12 42 h36 M12 54 h27"/><path d="M80 32 h28" /></g>
+ <g transform="translate(128 48)"><circle cx="30" cy="30" r="23"/><path d="M47 47 l22 22 M20 30 h20 M30 20 v20"/></g>
+ <g transform="translate(230 42)"><path d="M28 0 L56 12 V38 C56 57 42 72 28 80 C14 72 0 57 0 38 V12 Z"/><path d="M16 39 l9 9 18 -22"/></g>
+</g>
+<text x="1325" y="340" text-anchor="middle" fill="#bfe7ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="18">Designed for safe, evidence-grounded support</text>
+</svg>
