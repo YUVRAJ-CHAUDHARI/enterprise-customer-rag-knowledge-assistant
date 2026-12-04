@@ -1,0 +1,48 @@
+name: Database schema validation
+
+on:
+  push:
+    paths:
+      - "database/**"
+      - ".github/workflows/database-schema.yml"
+  pull_request:
+    paths:
+      - "database/**"
+      - ".github/workflows/database-schema.yml"
+  workflow_dispatch:
+
+jobs:
+  apply-schema:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: customer_rag_test
+          POSTGRES_USER: schema_test
+          POSTGRES_PASSWORD: schema_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U schema_test -d customer_rag_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply schema
+        env:
+          PGPASSWORD: schema_test_password
+        run: |
+          psql -h localhost -U schema_test -d customer_rag_test \
+            -v ON_ERROR_STOP=1 -f database/schema.sql
+      - name: Verify extensions, tables and RLS
+        env:
+          PGPASSWORD: schema_test_password
+        run: |
+          psql -h localhost -U schema_test -d customer_rag_test \
+            -v ON_ERROR_STOP=1 -c "SELECT extname FROM pg_extension WHERE extname = 'vector';"
+          psql -h localhost -U schema_test -d customer_rag_test \
+            -v ON_ERROR_STOP=1 -c "SELECT count(*) >= 20 AS expected_tables FROM pg_tables WHERE schemaname = 'public';"
+          psql -h localhost -U schema_test -d customer_rag_test \
+            -v ON_ERROR_STOP=1 -c "SELECT count(*) >= 20 AS rls_tables FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity AND c.relforcerowsecurity;"
