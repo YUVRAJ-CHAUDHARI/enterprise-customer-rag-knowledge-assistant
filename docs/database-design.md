@@ -1,4 +1,4 @@
-# Database design
+# Database Design — Enterprise Customer RAG Knowledge Assistant
 
 ## Decision summary
 
