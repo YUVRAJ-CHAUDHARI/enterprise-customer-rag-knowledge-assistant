@@ -116,7 +116,11 @@ The repeatable, synthetic demo scripts are documented in [Demo scenarios](docs/d
 7. Evaluation and observability: regression suite, security gates, traces, cost/latency metrics.
 8. Demo release: React UI, clean Docker quick start, screenshots, reproducible case study.
 
-Full milestones and exit criteria: [Roadmap](docs/roadmap.md).\n\n## Screenshots and evidence\n\nNo application screenshots are published yet because the end-to-end UI and workflows are not implemented. The [demo guide](docs/demo-scenarios.md) defines the six screenshots to capture after each flow is runnable. We will publish only genuine runs with synthetic data and measured results.
+Full milestones and exit criteria: [Roadmap](docs/roadmap.md).
+
+## Screenshots and evidence
+
+No application screenshots are published yet because the end-to-end UI and workflows are not implemented. The [demo guide](docs/demo-scenarios.md) defines the six screenshots to capture after each flow is runnable. We will publish only genuine runs with synthetic data and measured results.
 
 ## Success criteria
 
