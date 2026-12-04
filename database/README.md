@@ -28,7 +28,7 @@ The schema is mounted as the PostgreSQL image's first-initialization script. It 
 ## Connect and verify
 
    ```bash
-   docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+   docker compose exec db sh -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
    ```
 
 Inside psql:
