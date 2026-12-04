@@ -2,6 +2,8 @@
 
 > A secure, tenant-aware AI support assistant that connects product knowledge with authorized customer context and controlled human escalation.
 
+![Database schema validation](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/workflows/database-schema.yml/badge.svg)
+
 **Advanced RAG · AI Application Engineering · Secure Data Integration · Agentic Workflows**
 
 **Status:** In Development — design and database foundation published  
@@ -69,7 +71,7 @@ These are planned application-level choices unless explicitly marked as implemen
 
 | Area | Current status |
 |---|---|
-| PostgreSQL/pgvector schema baseline | Published; automated validation workflow configured |
+| PostgreSQL/pgvector schema baseline | Published; PostgreSQL 16 + pgvector CI schema apply and structural checks passing |
 | Docker Compose and environment template | Published |
 | Database setup/security notes | Published |
 | Logical database design | Published |
