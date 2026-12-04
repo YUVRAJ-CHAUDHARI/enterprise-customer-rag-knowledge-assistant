@@ -483,7 +483,7 @@ BEGIN
       table_name
     );
   END LOOP;
-END $;
+END $$;
 
 -- The tenant registry is keyed by id rather than tenant_id.
 ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;
