@@ -27,7 +27,9 @@ This project designs an enterprise-style support assistant that retrieves eviden
 
 A support agent or customer asks a question through a web console. The application authenticates the user, resolves their tenant and permissions, retrieves approved knowledge, optionally fetches authorized customer context, and then produces a cited answer or a controlled escalation.
 
-![System architecture](docs/assets/system-architecture.svg)\n\n*Logical target architecture. Application modules shown here are planned until marked implemented in the status table.*
+![System architecture](docs/assets/system-architecture.svg)
+
+*Logical target architecture. Application modules shown here are planned until marked implemented in the status table.*
 
 See [Architecture](docs/architecture.md) for the request lifecycle, trust boundaries, and component responsibilities.
 
