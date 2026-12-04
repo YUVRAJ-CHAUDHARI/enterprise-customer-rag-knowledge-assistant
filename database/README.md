@@ -36,7 +36,6 @@ Inside psql:
    ```sql
    SELECT extname FROM pg_extension WHERE extname = 'vector';
    SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;
-   ```sql
    SELECT c.relname AS table_name,
           c.relrowsecurity AS rls_enabled,
           c.relforcerowsecurity AS rls_forced
