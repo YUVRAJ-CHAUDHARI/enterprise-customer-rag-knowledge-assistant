@@ -14,7 +14,8 @@ This page reports the implementation on `feat/complete-mvp-foundation`. Code pre
 - OCR fallback for scanned pages in PDF documents using Tesseract and Poppler.
 - OIDC JWT validation and database-backed tenant membership resolution when OIDC is configured.
 - Soft-delete lifecycle with a configurable-in-code 30-day grace period and a physical database/object-store purge worker.
-- Retrieval metric calculator for Recall@k, MRR@k and nDCG@k.
+- Bounded LangGraph RAG workflow with query intent routing, transient-only retrieval retry, grounded answer adapter, explicit model abstention and exact chunk citation provenance checks.
+- Retrieval metric calculator for Recall@k, MRR@k and nDCG@k, with deterministic metric unit tests.
 - Unit/API tests and PostgreSQL integration tests are wired into GitHub Actions.
 
 ## Important behavior and limitations
@@ -22,12 +23,12 @@ This page reports the implementation on `feat/complete-mvp-foundation`. Code pre
 - If `S3_BUCKET` is absent, the API uses the local synchronous/in-memory demonstration path; the durable asynchronous endpoint requires object storage.
 - If no embedding key is configured, indexing continues without dense vectors and retrieval falls back to sparse full-text search. The document can be searchable, but it is not dense-indexed.
 - Reranking is opt-in and does not run unless its model and dependencies are configured.
-- The evaluation calculator exists, but the current five-query golden fixture is only a smoke dataset. The 125+ case evaluation set and published benchmark results are not complete.
+- The evaluation calculator and deterministic metric tests exist, but the current five-query golden fixture is only a smoke dataset. The 125+ case evaluation set, configured PostgreSQL/model integration run and published benchmark results are not complete.
 - OIDC requires a real provider, correctly configured issuer/audience/JWKS and tenant claim, plus provisioned `users`, `tenant_memberships` and `membership_roles` rows. Demo login is disabled when OIDC is configured.
 - The retention worker deletes database rows and referenced S3 keys after the grace period. Bucket versioning, noncurrent-version expiry, backups, legal holds, KMS policies and object-lock settings must be configured and validated separately.
 - Worker retry lease timeout is 15 minutes and the maximum number of attempts is three. Operational alerting, dead-letter review and load/concurrency testing remain deployment work.
 - OCR and ClamAV code paths are covered by unit tests, but representative scanned-PDF quality and a live ClamAV daemon still require environment-level verification.
-- The UI and demo API remain synthetic. Customer-system and ticket integrations are mocks; deterministic answer synthesis is not a hosted LLM or LangGraph agent.
+- The UI and demo API remain synthetic. Customer-system and ticket integrations are mocks; LangGraph orchestrates the RAG path for support staff, while customer chat still follows the legacy deterministic demo path. A hosted LLM is optional and must be configured.
 - This repository is a portfolio implementation, not a production-ready service.
 
 ## Local run
