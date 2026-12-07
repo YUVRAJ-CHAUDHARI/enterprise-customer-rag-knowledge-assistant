@@ -7,6 +7,7 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from .knowledge.pipeline import knowledge_pipeline
+from .knowledge.evaluation import evaluate_claim_support
 from .rag import answer as legacy_answer
 
 
@@ -257,7 +258,33 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
                 "citations": [], "abstained": True, "reason": "citation_validation_failed",
                 "workflow": "knowledge_rag",
             }}
-        return {"result": {**result, "citations": valid}}
+        evidence_by_chunk = {
+            str(hit.get("chunk_id")): str(hit.get("content") or hit.get("excerpt") or "")
+            for hit in hits if hit.get("chunk_id")
+        }
+        cited_evidence = [
+            evidence_by_chunk[str(citation["chunk_id"])]
+            for citation in valid
+            if str(citation.get("chunk_id")) in evidence_by_chunk
+        ]
+        claim_check = evaluate_claim_support(
+            result.get("answer", ""),
+            cited_evidence,
+            min_token_coverage=float(os.getenv("RAG_MIN_CLAIM_TOKEN_COVERAGE", "0.2")),
+        )
+        if not claim_check["all_claims_supported"]:
+            return {"result": {
+                "answer": "I couldn't validate every answer claim against the cited passages. I can help escalate this to a support agent.",
+                "citations": [], "abstained": True,
+                "reason": "claim_support_validation_failed",
+                "workflow": "knowledge_rag",
+                "evaluation": claim_check,
+            }}
+        return {"result": {
+            **result,
+            "citations": valid,
+            "evaluation": claim_check,
+        }}
 
     def respond_early(state: RAGState) -> dict:
         query_type = state.get("query_type")
