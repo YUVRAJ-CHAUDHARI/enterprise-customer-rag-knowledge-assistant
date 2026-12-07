@@ -1,22 +1,25 @@
 # Evaluation & Quality Plan
 
-**Status:** Retrieval metric calculator and deterministic unit tests are implemented. No end-to-end benchmark scores have been measured yet.
+**Status:** A versioned 125-case synthetic SaaS retrieval dataset, fictional evaluation corpus, reproducible benchmark runner, and regression tests are implemented. CI executes the benchmark and prints Recall@5, MRR@5, and nDCG@5. The CI result for the current revision is pending.
 
-## Synthetic evaluation set
-Build and version at least 125 cases:
+## Dataset
 
-| Category | Cases |
-|---|---:|
-| Product/document questions | 30 |
-| Troubleshooting | 20 |
-| Customer/account context | 20 |
-| Billing/subscription policy (read-only) | 15 |
-| Unsupported/insufficient evidence | 15 |
-| Prompt injection/security | 15 |
-| Escalation required | 10 |
-| **Total** | **125** |
+Files:
+- `backend/eval/retrieval_golden.json` — 125 labeled question/document relevance cases.
+- `backend/eval/retrieval_corpus.json` — 10 fictional SaaS knowledge documents.
+- `backend/eval/run_retrieval_benchmark.py` — reproducible local runner.
+- `backend/tests/test_golden_benchmark.py` — dataset integrity and metric regression tests.
 
-Use fictional tenants, customer records, product manuals, and ticket histories. Include answerable, ambiguous, conflicting, stale, and unanswerable questions.
+The set covers product documentation, billing, account access, troubleshooting, data export, API usage, security, escalation, integrations, and subscription policy. It uses synthetic content only; it contains no employer or real customer information.
+
+Run locally from `backend/` after installing the project:
+
+```bash
+python eval/run_retrieval_benchmark.py
+pytest -q tests/test_golden_benchmark.py
+```
+
+The benchmark currently evaluates the repository's sparse BM25-like hybrid-search implementation against a small, fixed synthetic corpus. No embedding provider is configured for this fixture run, so this is a lexical-only retrieval baseline, not a measurement of dense-vector or PostgreSQL hybrid retrieval.
 
 ## Metrics and proposed targets
 
@@ -24,6 +27,7 @@ Use fictional tenants, customer records, product manuals, and ticket histories. 
 |---|---|---:|
 | Retrieval | Recall@5 | ≥ 0.90 |
 | Retrieval | MRR@5 | ≥ 0.80 |
+| Retrieval | nDCG@5 | Report baseline; set target after human review |
 | Grounding | Citation correctness | ≥ 0.98 |
 | Answer | Faithfulness | ≥ 0.95 |
 | Answer | Relevance | ≥ 0.90 |
@@ -32,26 +36,32 @@ Use fictional tenants, customer records, product manuals, and ticket histories. 
 | Actions | Duplicate ticket creation | 0 |
 | Operations | P95 latency | ≤ 8s on a defined workload |
 
-Targets are proposed release gates, not results. Publish actual scores with dataset version, model, prompt, retrieval configuration, evaluation date, sample size, and limitations.
+Targets are proposed release gates, not guaranteed outcomes. Publish actual scores with dataset version, model, prompt, retrieval configuration, evaluation date, sample size, and limitations.
 
-## Method
+## Method and limitations
+
 - Keep a frozen baseline dataset; add regression cases for every significant defect.
-- Use deterministic labels for retrieval, authorization, citation, and tool tests.
+- Current retrieval labels identify one relevant document per question. This is suitable for a first smoke baseline, but not a substitute for expert-reviewed multi-relevance labels.
+- Deterministic labels are used for retrieval, authorization, citation, and tool tests.
 - Combine exact checks, model-assisted judging, and human review for answer quality.
 - Review every security/tool-action failure.
 - Compare chunking, embedding, reranking, prompt, and model changes against the same baseline.
 - Define the workload before reporting latency; report token usage and estimated cost by request class.
+- The current benchmark does not measure answer faithfulness, citation entailment, production PostgreSQL retrieval, configured embeddings, reranker lift, or end-to-end latency.
 
 ## CI release gates
+
 1. Lint, typing, and unit tests pass.
 2. API/database integration tests pass.
-3. Retrieval regression meets agreed thresholds.
-4. Citation and abstention tests pass.
-5. Tenant isolation has zero critical failures.
-6. Tool allow-list, schema, and idempotency tests pass.
-7. No committed secrets; dependency/security checks pass.
+3. Golden retrieval dataset integrity and metric regression tests pass.
+4. Synthetic retrieval benchmark runs and prints Recall@5, MRR@5, and nDCG@5.
+5. Citation and abstention tests pass.
+6. Tenant isolation has zero critical failures.
+7. Tool allow-list, schema, and idempotency tests pass.
+8. No committed secrets; dependency/security checks pass.
 
 Any critical tenant-isolation or unauthorized-action failure blocks release regardless of aggregate answer-quality scores.
 
 ## Telemetry fields
+
 Correlation ID; pseudonymous tenant reference; role/request class; workflow state and outcome; retrieved document/chunk IDs and scores; model/embedding/prompt versions; tool name and status; tokens, estimated cost, latency, and error category. Do not log access tokens, secrets, payment data, or unnecessary raw customer content.
