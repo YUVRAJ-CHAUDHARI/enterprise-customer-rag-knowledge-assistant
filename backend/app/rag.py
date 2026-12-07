@@ -34,3 +34,34 @@ def answer(question: str, tenant_id: str) -> dict:
     return {"answer":"Based on the approved support documentation:\n\n" + "\n\n".join(snippets),
             "citations":[{k:h[k] for k in ("document_id","title","version","section","score")} for h in hits],
             "abstained":False,"reason":None}
+
+
+def answer_from_chunks(question: str, hits: list[dict]) -> dict:
+    """Deterministic grounded answer over indexed knowledge chunks."""
+    if not hits:
+        return {
+            "answer": "I couldn't find enough approved evidence to answer that confidently. I can help escalate this to a support agent.",
+            "citations": [],
+            "abstained": True,
+            "reason": "no_supporting_evidence",
+        }
+    snippets = []
+    citations = []
+    for hit in hits[:3]:
+        section = hit.get("section") or "Document content"
+        snippets.append(f'{section}: {hit["content"]}')
+        citations.append({
+            "document_id": str(hit["document_id"]),
+            "title": hit["filename"],
+            "version": hit["version_number"],
+            "section": section,
+            "score": round(float(hit["score"]), 4),
+            "page_number": hit.get("page_number"),
+            "chunk_id": str(hit["chunk_id"]),
+        })
+    return {
+        "answer": "Based on the indexed support documentation:\\n\\n" + "\\n\\n".join(snippets),
+        "citations": citations,
+        "abstained": False,
+        "reason": None,
+    }
