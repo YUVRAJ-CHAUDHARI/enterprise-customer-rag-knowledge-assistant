@@ -1,57 +1,42 @@
-# Local PostgreSQL database
+# PostgreSQL data foundation
 
-## Requirements
+## Local startup
 
-- Docker Engine and Docker Compose plugin
-- PostgreSQL 16 image with pgvector (provided by the Compose service)
+1. Copy `.env.example` to `.env` and set unique strong local-only passwords.
+2. Run `docker compose up -d db`. On an empty data volume PostgreSQL initializes the schema, then provisions `app_runtime` as a non-owner, non-superuser, `NOBYPASSRLS` login.
+3. The API container connects using `app_runtime`, not the bootstrap account.
+4. Inspect startup with `docker compose logs db` and verify role flags with `docker compose exec db psql -U postgres -d support_assistant -c '\\du+'`.
 
-## Start from a clean local database
+Init scripts execute only for an empty data volume. For a disposable local reset, `docker compose down -v` deletes the database volume; then start it again.
 
-1. Copy the environment template:
+## Versioned migrations
 
-   ```bash
-   cp .env.example .env
-   ```
+- `migrations/0001_initial_schema.sql` is the initial schema baseline.
+- `migrations/0002_runtime_role.sql` defines role attributes and grants.
+- `migrate.py` applies numbered migrations once and records them in `schema_migrations`.
+- Set `MIGRATION_DATABASE_URL` to a dedicated migration/admin connection and run `python database/migrate.py`. Never use `app_runtime` for migrations.
+- Never edit an applied migration; add a new numbered SQL file.
 
-2. Set a strong local password in `.env`. Keep `.env` out of Git.
+## Tenant-safe access pattern
 
-3. Start PostgreSQL:
+Authenticate the user and verify active tenant membership before opening a tenant transaction. Use only the verified tenant identifier:
 
-   ```bash
-   docker compose up -d db
-   docker compose ps
-   docker compose logs -f db
-   ```
+```python
+with tenant_transaction(verified_tenant_id) as connection:
+    rows = connection.execute(text("SELECT id FROM customers"))
+```
 
-The schema is mounted as the PostgreSQL image's first-initialization script. It runs only when the named data volume is first created.
+The helper uses transaction-local `set_config('app.tenant_id', ..., true)`; context resets on commit/rollback and cannot leak between pooled transactions. Never accept tenant IDs from request bodies, prompts, retrieved content or model output.
 
-## Connect and verify
+## Security model and tests
 
-   ```bash
-   docker compose exec db sh -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-   ```
+- Runtime role is not superuser, database/table owner, or `BYPASSRLS`; it has no schema-creation or migration-ledger access.
+- RLS is enabled and forced on tenant-owned tables.
+- Missing tenant context exposes no tenant rows; cross-tenant writes are rejected.
+- RLS is not a substitute for membership, role, customer assignment or document ACL checks in the API.
+- CI runs `database/tests/test_rls.py` as the actual runtime role. Variables: `DATABASE_ADMIN_URL` (fixture setup/cleanup only) and `DATABASE_URL` (runtime role).
+- Locally run `pip install 'psycopg[binary]>=3.2,<4' pytest` then `pytest -q database/tests/test_rls.py` after provisioning a clean database and roles.
 
-Inside psql:
+## Current implementation boundary
 
-   ```sql
-   SELECT extname FROM pg_extension WHERE extname = 'vector';
-   SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;
-   SELECT c.relname AS table_name,
-          c.relrowsecurity AS rls_enabled,
-          c.relforcerowsecurity AS rls_forced
-   FROM pg_class c
-   JOIN pg_namespace n ON n.oid = c.relnamespace
-   WHERE n.nspname = 'public' AND c.relkind = 'r'
-   ORDER BY c.relname;
-   ```
-
-## Important initialization and security notes
-
-- Initialization scripts execute only for an empty PostgreSQL data directory. Editing `database/schema.sql` later does not automatically migrate an existing volume.
-- For a disposable local reset only, run `docker compose down -v` and then `docker compose up -d db`. This permanently deletes the local database volume.
-- The Compose credentials are for local development only. Do not reuse them in a shared or production environment.
-- The initial Compose service uses one bootstrap database role for convenience. Before exposing an application, create a dedicated non-owner runtime role with no `BYPASSRLS`, grant only required privileges, and keep migration credentials separate.
-- Tenant RLS requires the API to authenticate a user, verify active membership, then set `app.tenant_id` transaction-locally. Never accept a tenant ID from the prompt, LLM output, or an untrusted request body.
-- The `tenants` registry has a special policy keyed on `id`; other tenant-owned tables use `tenant_id`.
-- The initial embedding column is `vector(1536)`. Select a matching embedding model or change the schema and rebuild indexes before ingestion.
-- The SQL file is an initial schema baseline. Production readiness still requires reviewed migrations, runtime grants, tenant provisioning, authorization integration tests, backups, retention and privacy workflows.
+The schema, numbered SQL migrations, migration runner, runtime connection helper and RLS integration tests are included. The FastAPI demo endpoints still use in-memory fixtures; the next persistence step must migrate API repositories/services to PostgreSQL and verify membership before setting tenant context. This branch is not production-ready.
