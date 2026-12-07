@@ -60,7 +60,7 @@ def answer_from_chunks(question: str, hits: list[dict]) -> dict:
             "chunk_id": str(hit["chunk_id"]),
         })
     return {
-        "answer": "Based on the indexed support documentation:\\n\\n" + "\\n\\n".join(snippets),
+        "answer": "Based on the indexed support documentation:\n\n" + "\n\n".join(snippets),
         "citations": citations,
         "abstained": False,
         "reason": None,
