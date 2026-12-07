@@ -145,17 +145,14 @@ def search_knowledge(payload: KnowledgeSearchRequest,
 
 @app.post("/chat")
 def chat(payload: ChatRequest, principal: dict = Depends(current_principal)):
-    if principal.get("role") in {"tenant_admin", "support_agent"}:
-        try:
-            result = run_rag_workflow(
-                payload.question,
-                principal["tenant_id"],
-                role_code=principal["role"],
-            )
-        except Exception as exc:
-            raise HTTPException(status_code=503, detail="RAG workflow could not complete") from exc
-        return {"conversation_id": "demo-" + principal["sub"], **result}
-    result = answer(payload.question, principal["tenant_id"])
+    try:
+        result = run_rag_workflow(
+            payload.question,
+            principal["tenant_id"],
+            role_code=principal["role"],
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="RAG workflow could not complete") from exc
     return {"conversation_id": "demo-" + principal["sub"], **result}
 
 
