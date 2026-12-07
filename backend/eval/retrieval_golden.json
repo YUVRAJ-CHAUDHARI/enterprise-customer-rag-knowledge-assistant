@@ -1,0 +1,7 @@
+[
+  {"query":"configure single sign on SAML","expected_document_ids":["northstar-sso"]},
+  {"query":"invalid assertion consumer service URL","expected_document_ids":["northstar-sso"]},
+  {"query":"rotate identity provider signing certificate","expected_document_ids":["northstar-sso"]},
+  {"query":"customer subscription billing cycle","expected_document_ids":["northstar-billing"]},
+  {"query":"reset a user password","expected_document_ids":["northstar-account"]}
+]
