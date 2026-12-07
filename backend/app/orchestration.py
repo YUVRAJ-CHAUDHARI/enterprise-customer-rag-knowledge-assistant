@@ -211,11 +211,15 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
                     "reason": "model_abstained", "workflow": "abstention",
                 }}
         except Exception:
-            # Provider or structured-output failures use a deterministic cited extractive answer.
-            answer_text = _extractive_answer(hits)
-            source_ids = {
-                str(hit["chunk_id"]) for hit in hits[:3] if hit.get("chunk_id")
-            }
+            # Fail closed on provider/network/structured-output errors. Do not improvise
+            # an answer during an outage; the caller can retry or escalate.
+            return {"result": {
+                "answer": "The answer service is temporarily unavailable. Please try again shortly or contact a support agent.",
+                "citations": [],
+                "abstained": True,
+                "reason": "model_unavailable",
+                "workflow": "abstention",
+            }}
         citations = [
             _citation(hit) for hit in hits
             if hit.get("chunk_id") and str(hit["chunk_id"]) in source_ids
