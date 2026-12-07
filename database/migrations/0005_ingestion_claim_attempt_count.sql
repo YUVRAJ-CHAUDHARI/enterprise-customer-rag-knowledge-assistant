@@ -1,4 +1,5 @@
--- Fix the ingestion claim contract to include the post-claim retry attempt count.
+-- Fix the ingestion claim contract to include retry count and reclaim abandoned worker leases.
+DROP FUNCTION IF EXISTS app.claim_ingestion_job();
 -- Keep this as a new migration: never rewrite an already-applied migration.
 CREATE OR REPLACE FUNCTION app.claim_ingestion_job()
 RETURNS TABLE(
@@ -13,12 +14,26 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, public, app
 AS $$
 BEGIN
+  UPDATE public.ingestion_jobs
+     SET status = 'failed',
+         finished_at = now(),
+         error_code = 'MAX_ATTEMPTS_EXCEEDED',
+         error_summary = 'Worker lease expired after the maximum number of attempts'
+   WHERE job_type IN ('ingest', 'reindex')
+     AND status = 'running'
+     AND started_at < now() - interval '15 minutes'
+     AND attempt_count >= 3;
+
   RETURN QUERY
   WITH candidate AS (
     SELECT j.id
     FROM public.ingestion_jobs j
     WHERE j.job_type IN ('ingest', 'reindex')
-      AND j.status = 'queued'
+      AND (
+        (j.status = 'queued' AND j.attempt_count < 3)
+        OR (j.status = 'running' AND j.started_at < now() - interval '15 minutes'
+            AND j.attempt_count < 3)
+      )
     ORDER BY j.created_at
     FOR UPDATE SKIP LOCKED
     LIMIT 1
