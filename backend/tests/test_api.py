@@ -112,3 +112,14 @@ def test_knowledge_search_is_tenant_scoped():
     result = client.post("/knowledge/search", headers=bluepeak, json={"query": "Northstar SSO"})
     assert result.status_code == 200
     assert result.json()["results"] == []
+
+def test_customer_chat_cannot_retrieve_support_only_knowledge():
+    headers = login("maya@northstar.demo", "maya-demo")
+    response = client.post(
+        "/chat", headers=headers,
+        json={"question": "How do I enable SSO in the admin security settings?"},
+    )
+    assert response.status_code == 200
+    assert response.json()["abstained"] is True
+    assert response.json()["citations"] == []
+    assert response.json()["reason"] == "insufficient_evidence"
