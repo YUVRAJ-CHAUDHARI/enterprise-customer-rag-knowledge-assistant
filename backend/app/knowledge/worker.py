@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+from urllib.parse import unquote
 
 from sqlalchemy import create_engine, text
 
@@ -11,7 +12,7 @@ from .chunking import chunk_pages
 from .documents import extract_document
 from .embeddings import EmbeddingConfigurationError, OpenAIEmbeddingProvider
 from .object_storage import ObjectStorage
-from .scanning import scan_bytes
+from .scanning import MalwareScanError, scan_bytes
 
 log = logging.getLogger(__name__)
 
@@ -25,7 +26,7 @@ def process_one(engine) -> bool:
     try:
         content = ObjectStorage().get(job["storage_uri"])
         scan_bytes(content)
-        filename = job["storage_uri"].rsplit("/", 1)[-1]
+        filename = unquote(job["storage_uri"].rsplit("/", 1)[-1])
         pages = extract_document(filename, content)
         chunks = chunk_pages(pages)
         vectors = None
@@ -33,6 +34,7 @@ def process_one(engine) -> bool:
             vectors = OpenAIEmbeddingProvider().embed([chunk.content for chunk in chunks])
         except EmbeddingConfigurationError:
             pass
+
         with tenant_transaction(tenant_id, engine) as connection:
             for index, chunk in enumerate(chunks):
                 vector = vectors[index] if vectors else None
@@ -53,21 +55,26 @@ def process_one(engine) -> bool:
                 WHERE tenant_id=:tenant AND id=:version
             """), {"tenant":tenant_id,"version":job["version_id"]})
             connection.execute(text("""
-                UPDATE ingestion_jobs SET status='succeeded',finished_at=now()
+                UPDATE ingestion_jobs SET status='succeeded',finished_at=now(),error_code=NULL,error_summary=NULL
                 WHERE tenant_id=:tenant AND id=:job
             """), {"tenant":tenant_id,"job":job_id})
     except Exception as exc:
         log.exception("Ingestion job %s failed", job_id)
+        permanent = isinstance(exc, (ValueError, MalwareScanError))
         with tenant_transaction(tenant_id, engine) as connection:
             connection.execute(text("""
-                UPDATE document_versions SET extraction_status='failed'
+                UPDATE document_versions SET extraction_status=:state
                 WHERE tenant_id=:tenant AND id=:version
-            """), {"tenant":tenant_id,"version":job["version_id"]})
+            """), {"tenant":tenant_id,"version":job["version_id"],
+                    "state":"failed" if permanent or job["attempt_count"] >= 3 else "pending"})
             connection.execute(text("""
-                UPDATE ingestion_jobs SET status='failed',error_code='INGESTION_FAILED',
-                  error_summary=:error,finished_at=now()
+                UPDATE ingestion_jobs
+                SET status=:status,error_code=:code,error_summary=:error,finished_at=:finished
                 WHERE tenant_id=:tenant AND id=:job
-            """), {"tenant":tenant_id,"job":job_id,"error":str(exc)[:500]})
+            """), {"tenant":tenant_id,"job":job_id,
+                    "status":"failed" if permanent or job["attempt_count"] >= 3 else "queued",
+                    "code":"MALWARE_REJECTED" if isinstance(exc, MalwareScanError) else "INGESTION_FAILED",
+                    "error":str(exc)[:500],"finished":None if not permanent and job["attempt_count"] < 3 else "now()"})
     return True
 
 
