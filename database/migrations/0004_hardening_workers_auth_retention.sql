@@ -50,7 +50,19 @@ BEGIN
 END
 $$;
 REVOKE ALL ON FUNCTION app.claim_ingestion_job() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION app.claim_ingestion_job() TO app_runtime;
+DO $
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_worker') THEN
+    CREATE ROLE app_worker LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+      NOINHERIT NOREPLICATION NOBYPASSRLS;
+  END IF;
+END $;
+ALTER ROLE app_worker NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+GRANT CONNECT ON DATABASE support_assistant TO app_worker;
+GRANT USAGE ON SCHEMA public, app TO app_worker;
+GRANT EXECUTE ON FUNCTION app.claim_ingestion_job() TO app_worker;
+GRANT EXECUTE ON FUNCTION app.claim_retention_candidate() TO app_worker;
+REVOKE EXECUTE ON FUNCTION app.claim_ingestion_job() FROM app_runtime;
 
 CREATE OR REPLACE FUNCTION app.claim_retention_candidate()
 RETURNS TABLE(tenant_id uuid, document_id uuid, storage_uris text[])
