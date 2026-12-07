@@ -1,60 +1,114 @@
 import pytest
 from fastapi.testclient import TestClient
+from reportlab.pdfgen import canvas
+from io import BytesIO
+
 from app.main import app, tickets, idempotency
+from app.knowledge.pipeline import knowledge_pipeline
 
 client = TestClient(app)
 
+
 def login(email, password):
-    response = client.post("/auth/demo-login", json={"email":email,"password":password})
+    response = client.post("/auth/demo-login", json={"email": email, "password": password})
     assert response.status_code == 200
-    return {"Authorization":"Bearer " + response.json()["access_token"]}
+    return {"Authorization": "Bearer " + response.json()["access_token"]}
+
+
+def make_pdf(text="Enable SSO from the security settings page."):
+    buffer = BytesIO()
+    pdf = canvas.Canvas(buffer)
+    pdf.drawString(72, 720, text)
+    pdf.save()
+    return buffer.getvalue()
+
 
 @pytest.fixture(autouse=True)
-def clear_tickets():
-    tickets.clear(); idempotency.clear()
+def clear_demo_state():
+    tickets.clear()
+    idempotency.clear()
+    knowledge_pipeline._documents.clear()
+    knowledge_pipeline._chunks.clear()
     yield
 
+
 def test_health_is_explicit_about_demo_mode():
-    r = client.get("/health")
-    assert r.status_code == 200
-    assert r.json()["persistence"] == "in-memory"
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["persistence"] == "in-memory"
+
 
 def test_login_rejects_bad_password():
-    assert client.post("/auth/demo-login", json={"email":"maya@northstar.demo","password":"wrong"}).status_code == 401
+    assert client.post("/auth/demo-login", json={"email": "maya@northstar.demo", "password": "wrong"}).status_code == 401
+
 
 def test_chat_returns_grounded_citations():
-    headers = login("agent@northstar.demo","northstar-demo")
-    r = client.post("/chat", headers=headers, json={"question":"How do I enable SSO?"})
-    assert r.status_code == 200
-    assert r.json()["citations"]
-    assert r.json()["citations"][0]["title"] == "Northstar SSO Setup Guide"
+    headers = login("agent@northstar.demo", "northstar-demo")
+    response = client.post("/chat", headers=headers, json={"question": "How do I enable SSO?"})
+    assert response.status_code == 200
+    assert response.json()["citations"]
+    assert response.json()["citations"][0]["title"] == "Northstar SSO Setup Guide"
+
 
 def test_unsupported_question_abstains():
-    headers = login("agent@northstar.demo","northstar-demo")
-    r = client.post("/chat", headers=headers, json={"question":"Will biometric login launch next quarter?"})
-    assert r.status_code == 200
-    assert r.json()["abstained"] is True
+    headers = login("agent@northstar.demo", "northstar-demo")
+    response = client.post("/chat", headers=headers, json={"question": "Will biometric login launch next quarter?"})
+    assert response.status_code == 200
+    assert response.json()["abstained"] is True
+
 
 def test_customer_cannot_read_another_customer():
-    headers = login("maya@northstar.demo","maya-demo")
-    assert client.get("/customers/customer-arjun",headers=headers).status_code == 403
+    headers = login("maya@northstar.demo", "maya-demo")
+    assert client.get("/customers/customer-arjun", headers=headers).status_code == 403
+
 
 def test_cross_tenant_customer_is_not_found():
-    headers = login("agent@northstar.demo","northstar-demo")
-    assert client.get("/customers/customer-olivia",headers=headers).status_code == 404
+    headers = login("agent@northstar.demo", "northstar-demo")
+    assert client.get("/customers/customer-olivia", headers=headers).status_code == 404
+
 
 def test_ticket_is_idempotent():
-    headers = login("agent@northstar.demo","northstar-demo")
+    headers = login("agent@northstar.demo", "northstar-demo")
     headers["Idempotency-Key"] = "northstar-case-0001"
-    payload = {"subject":"SSO login outage","description":"All users are blocked from signing in."}
-    first = client.post("/tickets",headers=headers,json=payload)
-    second = client.post("/tickets",headers=headers,json=payload)
+    payload = {"subject": "SSO login outage", "description": "All users are blocked from signing in."}
+    first = client.post("/tickets", headers=headers, json=payload)
+    second = client.post("/tickets", headers=headers, json=payload)
     assert first.status_code == 201 and second.status_code == 201
     assert first.json()["ticket"]["id"] == second.json()["ticket"]["id"]
     assert second.json()["duplicate"] is True
 
+
 def test_customer_cannot_create_ticket():
-    headers = login("maya@northstar.demo","maya-demo")
+    headers = login("maya@northstar.demo", "maya-demo")
     headers["Idempotency-Key"] = "customer-ticket-001"
-    payload = {"subject":"Please escalate","description":"I need a support agent to help."}
-    assert client.post("/tickets",headers=headers,json=payload).status_code == 403
+    payload = {"subject": "Please escalate", "description": "I need a support agent to help."}
+    assert client.post("/tickets", headers=headers, json=payload).status_code == 403
+
+
+def test_authenticated_agent_can_upload_and_search_pdf():
+    headers = login("agent@northstar.demo", "northstar-demo")
+    upload = client.post("/knowledge/documents", headers=headers,
+                         files={"file": ("sso-guide.pdf", make_pdf(), "application/pdf")})
+    assert upload.status_code == 201, upload.text
+    assert upload.json()["chunk_count"] >= 1
+    search = client.post("/knowledge/search", headers=headers, json={"query": "SSO security"})
+    assert search.status_code == 200
+    assert search.json()["results"][0]["filename"] == "sso-guide.pdf"
+
+
+def test_knowledge_upload_requires_auth_and_rejects_unsupported_type():
+    assert client.post("/knowledge/documents", files={"file": ("readme.txt", b"hello")}).status_code == 401
+    headers = login("agent@northstar.demo", "northstar-demo")
+    response = client.post("/knowledge/documents", headers=headers,
+                           files={"file": ("readme.txt", b"hello", "text/plain")})
+    assert response.status_code == 415
+
+
+def test_knowledge_search_is_tenant_scoped():
+    northstar = login("agent@northstar.demo", "northstar-demo")
+    bluepeak = login("agent@bluepeak.demo", "bluepeak-demo")
+    client.post("/knowledge/documents", headers=northstar,
+                files={"file": ("private.pdf", make_pdf("Northstar private SSO procedure"), "application/pdf")})
+    result = client.post("/knowledge/search", headers=bluepeak, json={"query": "Northstar SSO"})
+    assert result.status_code == 200
+    assert result.json()["results"] == []
