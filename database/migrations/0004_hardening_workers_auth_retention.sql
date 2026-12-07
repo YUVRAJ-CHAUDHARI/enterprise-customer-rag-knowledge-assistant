@@ -87,3 +87,11 @@ COMMENT ON FUNCTION app.resolve_membership(text,text,text) IS
 'Constrained OIDC subject + provider + tenant-slug membership resolver. Returns only active membership and assigned role.';
 COMMENT ON FUNCTION app.claim_ingestion_job() IS
 'Atomically claims one queued ingestion job across tenants using SKIP LOCKED.';
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+  tenants, tenant_memberships, membership_roles, customers, customer_user_access,
+  products, subscriptions, payments, documents, document_versions, document_chunks,
+  document_role_grants, ingestion_jobs, conversations, messages, support_tickets,
+  tool_execution_logs, retrieval_logs, retrieval_log_chunks, feedback,
+  evaluation_runs, audit_logs, refresh_sessions TO app_worker;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_worker;
