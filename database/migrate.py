@@ -28,7 +28,7 @@ def main() -> None:
                 print(f"skip {version} (already applied)")
                 continue
             sql = path.read_text(encoding="utf-8")
-            if re.search(r"\\b(BEGIN|COMMIT|ROLLBACK)\\s*;", sql, re.IGNORECASE):
+            if re.search(r"\b(BEGIN|COMMIT|ROLLBACK)\s*;", sql, re.IGNORECASE):
                 raise RuntimeError(f"{version} controls its own transaction; migrations must not")
             with connection.transaction():
                 connection.execute(sql, prepare=False)
