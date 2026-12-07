@@ -157,6 +157,8 @@ class PostgresKnowledgeStore:
                       ON g.tenant_id = d.tenant_id AND g.document_id = d.id
                     WHERE c.tenant_id = :tenant_id
                       AND d.lifecycle_status = 'active'
+                      AND d.current_version_id = v.id
+                      AND v.extraction_status = 'ready'
                       AND g.role_code = :role_code
                       AND g.permission IN ('read', 'manage')
                 ),
