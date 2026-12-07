@@ -117,3 +117,63 @@ def test_document_and_chunk_retrieval_isolated_between_tenants():
         with psycopg.connect(ADMIN_URL) as admin:
             admin.execute("DELETE FROM documents WHERE tenant_id IN (%s,%s)", (tenant_a, tenant_b))
             admin.execute("DELETE FROM tenants WHERE id IN (%s,%s)", (tenant_a, tenant_b))
+
+def test_postgres_hybrid_store_search_is_tenant_and_role_scoped():
+    from sqlalchemy import create_engine
+    from app.knowledge.postgres_store import PostgresKnowledgeStore
+
+    tenant_a, tenant_b = str(uuid.uuid4()), str(uuid.uuid4())
+    document_a, document_b = str(uuid.uuid4()), str(uuid.uuid4())
+    version_a, version_b = str(uuid.uuid4()), str(uuid.uuid4())
+    with psycopg.connect(ADMIN_URL) as admin:
+        admin.execute(
+            "INSERT INTO tenants(id,name,slug) VALUES (%s,'Search A',%s),(%s,'Search B',%s)",
+            (tenant_a, f"search-a-{tenant_a}", tenant_b, f"search-b-{tenant_b}"),
+        )
+        for tenant_id, document_id, version_id, title, checksum, content in (
+            (tenant_a, document_a, version_a, "Tenant A SSO handbook", "c" * 64,
+             "Tenant A confidential SSO configuration procedure"),
+            (tenant_b, document_b, version_b, "Tenant B SSO handbook", "d" * 64,
+             "Tenant B confidential SSO configuration procedure"),
+        ):
+            admin.execute(
+                "INSERT INTO documents(id,tenant_id,source_type,title,lifecycle_status) "
+                "VALUES (%s,%s,'upload',%s,'active')",
+                (document_id, tenant_id, title),
+            )
+            admin.execute(
+                "INSERT INTO document_versions(id,tenant_id,document_id,version_number,"
+                "checksum_sha256,storage_uri,extraction_status) "
+                "VALUES (%s,%s,%s,1,%s,%s,'ready')",
+                (version_id, tenant_id, document_id, checksum, f"inline://{checksum}"),
+            )
+            admin.execute("UPDATE documents SET current_version_id=%s WHERE id=%s",
+                          (version_id, document_id))
+            admin.execute(
+                "INSERT INTO document_chunks(tenant_id,document_version_id,chunk_index,content) "
+                "VALUES (%s,%s,0,%s)",
+                (tenant_id, version_id, content),
+            )
+            admin.execute(
+                "INSERT INTO document_role_grants(tenant_id,document_id,role_code,permission) "
+                "VALUES (%s,%s,'support_agent','read')",
+                (tenant_id, document_id),
+            )
+        admin.commit()
+    engine = create_engine(RUNTIME_URL)
+    try:
+        store = PostgresKnowledgeStore(engine)
+        hits_a = store.search(tenant_a, "support_agent", "confidential SSO configuration", None, 5)
+        hits_b = store.search(tenant_b, "support_agent", "confidential SSO configuration", None, 5)
+        assert len(hits_a) == 1
+        assert hits_a[0]["document_id"] == document_a
+        assert "Tenant A confidential" in hits_a[0]["content"]
+        assert len(hits_b) == 1
+        assert hits_b[0]["document_id"] == document_b
+        assert "Tenant B confidential" in hits_b[0]["content"]
+        assert store.search(tenant_a, "customer", "confidential SSO configuration", None, 5) == []
+    finally:
+        engine.dispose()
+        with psycopg.connect(ADMIN_URL) as admin:
+            admin.execute("DELETE FROM documents WHERE tenant_id IN (%s,%s)", (tenant_a, tenant_b))
+            admin.execute("DELETE FROM tenants WHERE id IN (%s,%s)", (tenant_a, tenant_b))
