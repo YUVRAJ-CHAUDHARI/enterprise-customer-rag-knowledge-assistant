@@ -95,3 +95,66 @@ def test_graph_retries_transient_retrieval_failure_once():
     )
     assert pipeline.calls == 2
     assert result["workflow"] == "knowledge_rag"
+
+
+def test_generator_selected_citations_are_limited_to_exact_chunks(monkeypatch):
+    import app.orchestration as orchestration
+
+    hits = [
+        source_hit(),
+        {**source_hit("Do not use this unrelated troubleshooting note."),
+         "chunk_id": "chunk-2", "document_id": "doc-2"},
+    ]
+    monkeypatch.setattr(
+        orchestration, "_generate_grounded",
+        lambda *_: {"answer": "Enable SSO in the security settings.", "source_chunk_ids": ["chunk-1"]},
+    )
+    result = run_rag_workflow(
+        "How can an administrator enable SSO?", "tenant-a",
+        pipeline=FakePipeline(hits),
+    )
+    assert result["abstained"] is False
+    assert [item["chunk_id"] for item in result["citations"]] == ["chunk-1"]
+
+
+def test_unknown_model_citation_is_rejected(monkeypatch):
+    import app.orchestration as orchestration
+
+    monkeypatch.setattr(
+        orchestration, "_generate_grounded",
+        lambda *_: {"answer": "Unsupported assertion.", "source_chunk_ids": ["forged-chunk"]},
+    )
+    result = run_rag_workflow(
+        "How can an administrator enable SSO?", "tenant-a",
+        pipeline=FakePipeline([source_hit()]),
+    )
+    assert result["abstained"] is True
+    assert result["reason"] == "citation_validation_failed"
+    assert result["citations"] == []
+
+
+def test_permanent_retrieval_error_is_not_retried():
+    class ForbiddenPipeline:
+        calls = 0
+
+        def search(self, *args, **kwargs):
+            self.calls += 1
+            raise PermissionError("membership denied")
+
+    pipeline = ForbiddenPipeline()
+    result = run_rag_workflow(
+        "How can an administrator enable SSO?", "tenant-a",
+        pipeline=pipeline,
+        demo_answer_fn=lambda *_: {"answer": "", "citations": [], "abstained": True},
+    )
+    assert pipeline.calls == 1
+    assert result["reason"] == "insufficient_evidence"
+
+
+def test_query_intent_classifier_covers_support_routes():
+    from app.orchestration import classify_query
+
+    assert classify_query("How do I configure the dashboard?") == "product_how_to"
+    assert classify_query("My subscription payment failed yesterday") == "billing_policy"
+    assert classify_query("My account cannot sign in after reset") == "account_context"
+    assert classify_query("The export feature is not working today") == "troubleshooting"
