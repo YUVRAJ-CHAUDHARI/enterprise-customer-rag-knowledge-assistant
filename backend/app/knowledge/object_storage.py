@@ -7,7 +7,7 @@ import boto3
 
 
 class ObjectStorage:
-    """Private S3 object storage. Uploads require server-side encryption."""
+    """Private S3-compatible object storage with server-side encryption."""
 
     def __init__(self, bucket: str | None = None):
         self.bucket = bucket or os.getenv("S3_BUCKET")
@@ -22,10 +22,14 @@ class ObjectStorage:
         )
         self.kms_key_id = os.getenv("S3_KMS_KEY_ID")
 
-    def put(self, tenant_id: str, document_id: str, version_id: str, filename: str,
-            content: bytes) -> str:
-        safe_name = quote(filename.replace("/", "_").replace("\\\\", "_"), safe="._-")\n        key = f"tenants/{tenant_id}/documents/{document_id}/versions/{version_id}/{safe_name}"
-        encryption = {"ServerSideEncryption": "aws:kms", "SSEKMSKeyId": self.kms_key_id} if self.kms_key_id else {"ServerSideEncryption": "AES256"}
+    def put(self, tenant_id: str, document_id: str, version_id: str,
+            filename: str, content: bytes) -> str:
+        safe_name = quote(filename.replace("/", "_").replace(chr(92), "_"), safe="._-")
+        key = f"tenants/{tenant_id}/documents/{document_id}/versions/{version_id}/{safe_name}"
+        encryption = (
+            {"ServerSideEncryption": "aws:kms", "SSEKMSKeyId": self.kms_key_id}
+            if self.kms_key_id else {"ServerSideEncryption": "AES256"}
+        )
         self.client.put_object(Bucket=self.bucket, Key=key, Body=content, **encryption)
         return f"s3://{self.bucket}/{key}"
 
