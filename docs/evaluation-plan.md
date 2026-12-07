@@ -1,6 +1,6 @@
 # Evaluation & Quality Plan
 
-**Status:** Evaluation design only. No benchmark scores have been measured yet.
+**Status:** Retrieval metric calculator and deterministic unit tests are implemented. No end-to-end benchmark scores have been measured yet.
 
 ## Synthetic evaluation set
 Build and version at least 125 cases:
