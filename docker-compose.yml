@@ -4,31 +4,118 @@ services:
     environment:
       POSTGRES_DB: support_assistant
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
-      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-local-runtime-only-change-me}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only-change-me}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
-      - ./database/init/002-runtime-role.sh:/docker-entrypoint-initdb.d/002-runtime-role.sh:ro
-      - ./database/init/003-seed-demo-tenants.sql:/docker-entrypoint-initdb.d/003-seed-demo-tenants.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d support_assistant"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    image: python:3.12-slim
+    working_dir: /workspace
+    volumes:
+      - ./database:/workspace/database:ro
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-local-dev-only-change-me}@db:5432/support_assistant
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-local-runtime-only-change-me}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:-local-worker-only-change-me}
+    command: >
+      sh -c "pip install --no-cache-dir 'psycopg[binary]>=3.2,<4'
+      && python database/migrate.py
+      && python database/provision_roles.py"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
   api:
     build: ./backend
     environment:
       APP_ENV: development
       JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-before-use}
       DATABASE_URL: postgresql+psycopg://app_runtime:${APP_DB_PASSWORD:-local-runtime-only-change-me}@db:5432/support_assistant
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-}
+      OIDC_JWKS_URI: ${OIDC_JWKS_URI:-}
+      OIDC_PROVIDER_ID: ${OIDC_PROVIDER_ID:-}
+      OIDC_TENANT_CLAIM: ${OIDC_TENANT_CLAIM:-tenant_slug}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      S3_KMS_KEY_ID: ${S3_KMS_KEY_ID:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      RERANKER_MODEL: ${RERANKER_MODEL:-}
     ports:
       - "8000:8000"
     depends_on:
-      db:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  clamav:
+    image: clamav/clamav:stable
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdscan --ping=1 --quiet"]
+      interval: 20s
+      timeout: 10s
+      retries: 30
+      start_period: 120s
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.knowledge.worker"]
+    environment:
+      WORKER_DATABASE_URL: postgresql+psycopg://app_worker:${WORKER_DB_PASSWORD:-local-worker-only-change-me}@db:5432/support_assistant
+      DATABASE_URL: postgresql+psycopg://app_worker:${WORKER_DB_PASSWORD:-local-worker-only-change-me}@db:5432/support_assistant
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      S3_KMS_KEY_ID: ${S3_KMS_KEY_ID:-}
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
+      MALWARE_SCAN_REQUIRED: "true"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      WORKER_POLL_SECONDS: "3"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      clamav:
         condition: service_healthy
+    restart: unless-stopped
+
+  retention:
+    build: ./backend
+    command: ["python", "-m", "app.knowledge.retention"]
+    environment:
+      WORKER_DATABASE_URL: postgresql+psycopg://app_worker:${WORKER_DB_PASSWORD:-local-worker-only-change-me}@db:5432/support_assistant
+      DATABASE_URL: postgresql+psycopg://app_worker:${WORKER_DB_PASSWORD:-local-worker-only-change-me}@db:5432/support_assistant
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      S3_KMS_KEY_ID: ${S3_KMS_KEY_ID:-}
+      RETENTION_POLL_SECONDS: "3600"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
   web:
     build:
       context: ./frontend
@@ -38,5 +125,8 @@ services:
       - "5173:5173"
     depends_on:
       - api
+    restart: unless-stopped
+
 volumes:
   postgres_data:
+  clamav_db:
