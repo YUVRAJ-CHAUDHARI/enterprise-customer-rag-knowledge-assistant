@@ -10,7 +10,7 @@
 
 **Advanced RAG · AI Application Engineering · Secure Data Integration · Agentic Workflows**
 
-**Status:** In Development — design and database foundation published  
+**Status:** In Development — design/database foundation plus synthetic full-stack demo foundation  
 **Project format:** Independent portfolio project · Synthetic data only
 
 [Architecture](docs/architecture.md) · [Showcase overview](docs/showcase-overview.md) · [Demo scenarios](docs/demo-scenarios.md) · [Requirements](docs/requirements.md) · [Database design](docs/database-design.md) · [Threat model](docs/threat-model.md) · [Evaluation plan](docs/evaluation-plan.md) · [Roadmap](docs/roadmap.md)
@@ -71,11 +71,11 @@ These are planned application-level choices unless explicitly marked as implemen
 | Application architecture | Documented in this showcase baseline |
 | Threat model | Documented in this showcase baseline |
 | Evaluation plan | Documented in this showcase baseline |
-| FastAPI, authentication and authorization | Not implemented |
-| Ingestion and retrieval pipeline | Not implemented |
-| LangGraph workflow and provider adapters | Not implemented |
-| React UI and runnable end-to-end demo | Not implemented |
-| Measured evaluation results | Not available yet |
+| FastAPI demo API and signed demo tokens | Implemented (synthetic demo only; no production identity) |
+| Deterministic tenant-filtered lexical retrieval | Implemented; hybrid retrieval and ingestion remain planned |
+| LangGraph workflow and production provider adapters | Not implemented |
+| React UI and local synthetic demo | Implemented in the feature branch; not production-ready |
+| Backend API regression tests | Added; CI result pending |\n| Measured retrieval/answer evaluation results | Not available yet |
 
 **Important:** A schema and design documents do not make this a completed or production-ready application. Features will be marked implemented only after code and relevant tests exist. Metrics are targets until measured.
 
@@ -129,3 +129,30 @@ The project becomes a **runnable MVP showcase** only when a new user can start i
 ---
 
 *Independent portfolio project. Not affiliated with or endorsed by any employer, customer, or technology vendor.*
+
+## Runnable synthetic demo (implementation branch)
+
+A first end-to-end demonstration is now included on the `feat/complete-mvp-foundation` branch:
+
+- FastAPI endpoints for demo login, tenant-scoped knowledge answers, customer context and mock escalation.
+- React + TypeScript support workspace with citations, customer context and escalation panels.
+- Synthetic Northstar Cloud and BluePeak tenant fixtures.
+- API tests covering citation responses, abstention, customer ownership, cross-tenant denial and idempotent ticket creation.
+- Backend test workflow and local Docker Compose application services.
+
+**Demo limitations:** this first implementation uses deterministic lexical retrieval and in-memory records. It does not yet connect the application to the PostgreSQL schema, a hosted LLM, LangGraph, production identity, external customer systems or a real ticketing provider. It is a portfolio demo foundation, not a production system. See [Implementation Status](docs/implementation-status.md) and [API Contract](docs/api-contract.md).
+
+### Run the application locally
+
+```bash
+# From repository root
+docker compose up --build
+```
+
+- Web application: http://localhost:5173
+- API documentation: http://localhost:8000/docs
+- API health: http://localhost:8000/health
+
+Demo support-agent login: `agent@northstar.demo` / `northstar-demo`.
+
+For direct backend tests, follow [Implementation Status](docs/implementation-status.md). The UI and API are separate services; the database service initializes the existing schema but is not yet the persistence layer used by this demo API.
