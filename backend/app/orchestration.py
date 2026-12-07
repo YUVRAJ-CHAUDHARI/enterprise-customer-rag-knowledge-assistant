@@ -26,6 +26,7 @@ class RAGState(TypedDict, total=False):
     retrieval_attempts: int
     hits: list[dict[str, Any]]
     retrieval_error: str | None
+    retrieval_retryable: bool
     result: dict[str, Any]
     route: str
 
@@ -128,6 +129,17 @@ def _generate_grounded(question: str, hits: list[dict[str, Any]]) -> dict[str, A
         "source_chunk_ids": list(dict.fromkeys(source_ids)),
     }
 
+def _is_retryable_retrieval_error(exc: Exception) -> bool:
+    if isinstance(exc, (TimeoutError, ConnectionError, OSError)):
+        return True
+    try:
+        import httpx
+        from sqlalchemy.exc import OperationalError
+        return isinstance(exc, (httpx.TimeoutException, httpx.ConnectError, OperationalError))
+    except ImportError:
+        return False
+
+
 def build_rag_graph(pipeline=None, demo_answer_fn=None):
     store = pipeline or knowledge_pipeline
     demo_answer = demo_answer_fn or legacy_answer
@@ -147,9 +159,16 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
                 state["tenant_id"], state["question"], limit=12,
                 role_code=state.get("role_code", "support_agent"),
             )
-            return {"hits": hits, "retrieval_attempts": attempts, "retrieval_error": None}
+            return {
+                "hits": hits, "retrieval_attempts": attempts,
+                "retrieval_error": None, "retrieval_retryable": False,
+            }
         except Exception as exc:
-            return {"retrieval_attempts": attempts, "retrieval_error": type(exc).__name__}
+            return {
+                "retrieval_attempts": attempts,
+                "retrieval_error": type(exc).__name__,
+                "retrieval_retryable": _is_retryable_retrieval_error(exc),
+            }
 
     def assess(state: RAGState) -> dict:
         hits = state.get("hits", [])
@@ -157,21 +176,22 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
             strongest = max(float(hit.get("score") or 0) for hit in hits)
             if strongest >= MIN_EVIDENCE_SCORE:
                 return {"route": "generate"}
-        # Preserve the synthetic starter experience while keeping it tenant-scoped.
-        legacy = demo_answer(state["question"], state["tenant_id"])
-        from .demo_data import DOCUMENTS
-        allowed_demo_ids = {
-            str(document["id"]) for document in DOCUMENTS
-            if document.get("tenant_id") == state["tenant_id"]
-        }
-        safe_citations = [
-            citation for citation in legacy.get("citations", [])
-            if str(citation.get("document_id")) in allowed_demo_ids
-        ]
-        if safe_citations and not legacy.get("abstained"):
-            return {"result": {
-                **legacy, "citations": safe_citations, "workflow": "demo_fallback"
-            }, "route": "respond"}
+        # Synthetic fallback is permitted only in the isolated in-memory demo mode.
+        if getattr(store, "store", None) is None:
+            legacy = demo_answer(state["question"], state["tenant_id"])
+            from .demo_data import DOCUMENTS
+            allowed_demo_ids = {
+                str(document["id"]) for document in DOCUMENTS
+                if document.get("tenant_id") == state["tenant_id"]
+            }
+            safe_citations = [
+                citation for citation in legacy.get("citations", [])
+                if str(citation.get("document_id")) in allowed_demo_ids
+            ]
+            if safe_citations and not legacy.get("abstained"):
+                return {"result": {
+                    **legacy, "citations": safe_citations, "workflow": "demo_fallback"
+                }, "route": "respond"}
         return {"route": "abstain"}
 
     def generate(state: RAGState) -> dict:
@@ -251,7 +271,8 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
 
     def after_retrieve(state: RAGState) -> str:
         if state.get("retrieval_error"):
-            return "retry" if state.get("retrieval_attempts", 0) < 2 else "abstain"
+            can_retry = state.get("retrieval_retryable", False)
+            return "retry" if can_retry and state.get("retrieval_attempts", 0) < 2 else "abstain"
         return "assess"
 
     def after_assess(state: RAGState) -> str:
