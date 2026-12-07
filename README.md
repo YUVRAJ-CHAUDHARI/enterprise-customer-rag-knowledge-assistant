@@ -76,11 +76,14 @@ These are planned application-level choices unless explicitly marked as implemen
 | S3-compatible encrypted object storage and async ingestion | Implemented behind configuration; real bucket/KMS/IAM validation pending |
 | ClamAV scanning and worker retry/lease recovery | Implemented; backend and scanner CI passed; live daemon validation pending |
 | PostgreSQL sparse/dense retrieval and RRF | Implemented; dense search requires configured embeddings |
+| LangGraph support RAG workflow | Implemented with intent routing, bounded transient retry, grounded generation adapter and abstention |
+| Citation provenance | Generator-selected chunk IDs validated against retrieved chunks; automated regression tests added |
 | Optional cross-encoder reranking | Implemented behind RERANKER_MODEL; not enabled by default |
 | OIDC JWT validation and DB membership resolution | Implemented behind provider configuration; real IdP integration pending |
 | Retention and physical purge worker | Implemented; object-version lifecycle and legal-hold policy remain infrastructure responsibilities |
 | React UI and synthetic demo | Implemented in the feature branch; not production-ready |
 | Latest CI on feature branch | Backend, database/RLS and frontend passed; full-stack Compose smoke test still running |
+| Retrieval metric unit tests | Added; latest CI pending |
 | Measured retrieval/answer evaluation results | Not published; current golden fixture is a small smoke set |
 
 **Important:** A schema and design documents do not make this a completed or production-ready application. Features will be marked implemented only after code and relevant tests exist. Metrics are targets until measured.
