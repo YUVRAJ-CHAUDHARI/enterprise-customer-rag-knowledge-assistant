@@ -8,7 +8,8 @@ from pydantic import BaseModel, Field
 from .demo_data import CUSTOMERS, USERS
 from .knowledge.pipeline import knowledge_pipeline
 from .knowledge.async_upload import queue_upload
-from .rag import answer, answer_from_chunks
+from .rag import answer
+from .orchestration import run_rag_workflow
 from .security import current_principal, issue_token
 
 app = FastAPI(title="Customer Support Knowledge Assistant API", version="0.3.0",
@@ -146,13 +147,14 @@ def search_knowledge(payload: KnowledgeSearchRequest,
 def chat(payload: ChatRequest, principal: dict = Depends(current_principal)):
     if principal.get("role") in {"tenant_admin", "support_agent"}:
         try:
-            hits = knowledge_pipeline.search(principal["tenant_id"], payload.question,
-                                             limit=4, role_code=principal["role"])
-        except RuntimeError as exc:
-            raise HTTPException(status_code=503, detail="Knowledge retrieval failed") from exc
-        if hits:
-            result = answer_from_chunks(payload.question, hits)
-            return {"conversation_id": "demo-" + principal["sub"], **result}
+            result = run_rag_workflow(
+                payload.question,
+                principal["tenant_id"],
+                role_code=principal["role"],
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="RAG workflow could not complete") from exc
+        return {"conversation_id": "demo-" + principal["sub"], **result}
     result = answer(payload.question, principal["tenant_id"])
     return {"conversation_id": "demo-" + principal["sub"], **result}
 
