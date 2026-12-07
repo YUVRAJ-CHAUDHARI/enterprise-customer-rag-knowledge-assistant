@@ -13,8 +13,11 @@ from .rag import answer as legacy_answer
 
 INJECTION_PATTERNS = (
     r"ignore (all )?(previous|prior) instructions",
+    r"disregard (all )?(previous|prior) instructions",
     r"reveal (the )?(system prompt|secrets|other tenant)",
+    r"(show|dump|print|expose) (all )?(secrets|credentials|api keys)",
     r"act as (the )?system",
+    r"bypass (the )?(security|safety|tenant) (rules|checks|boundary)",
 )
 MIN_EVIDENCE_SCORE = float(os.getenv("RAG_MIN_EVIDENCE_SCORE", "0.0"))
 
