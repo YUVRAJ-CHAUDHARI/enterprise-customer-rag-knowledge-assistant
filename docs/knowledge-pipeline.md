@@ -6,7 +6,7 @@ The ingestion path is: authenticated upload → PDF/DOCX extraction → chunking
 
 ## Supported formats and extraction
 
-- PDF: extracts embedded page text and records page numbers. Scanned/image-only PDFs need OCR and currently return a clear validation error.
+- PDF: extracts embedded page text and records page numbers. Image-only/scanned PDFs are sent through Tesseract OCR (Tesseract and Poppler must be installed); extraction fails closed when OCR is unavailable or yields no readable text.
 - DOCX: extracts paragraphs, heading context and table rows.
 - Upload API accepts PDF/DOCX only and enforces a 10 MB request-file limit.
 - Chunking uses word windows with overlap and retains page and section metadata.
@@ -67,16 +67,17 @@ Run PostgreSQL integration tests after applying migrations and provisioning the 
 
 ## Versioning and deletion
 
-A changed file with the same tenant and filename creates a new immutable document version and moves current_version_id to it. Previous versions remain available for audit but search only uses the current version. Delete is a soft-delete: the document is hidden from search and listing, and versions are marked deleted. Physical purge and object-store deletion are not implemented.
+A changed file with the same tenant and filename creates a new immutable document version and moves current_version_id to it. Previous versions remain available for audit but search only uses the current version. Delete is a soft-delete: the document is hidden from search and listing, and versions are marked deleted. The retention worker selects documents after the configured 30-day grace period, deletes S3 object versions referenced by the document, then removes the database document and dependent version/chunk/ACL rows. Failed object deletion leaves the database record eligible for retry. Configure bucket versioning/lifecycle, backup expiry and legal-hold controls separately; the worker cannot verify those infrastructure policies.
 
 ## Explicit production gaps
 
-- Original uploaded PDF/DOCX binaries are not retained; storage_uri is an inline://sha256 reference. Add encrypted object storage before production.
-- No OCR for scanned PDFs, malware scanning, archive-bomb defense, asynchronous durable workers, retry/backoff, or extraction sandbox.
-- No production SSO, database-backed membership authorization or customer-specific ACL flow.
-- No production model-generated response; chat synthesis is deterministic and evidence-grounded.
-- No reranker, multilingual analyzer, retrieval calibration or measured quality benchmark.
-- No purge/retention workflow or deletion propagation to external object storage.
-- In-memory fallback remains available when DATABASE_URL is omitted; it is intended only for local isolated tests and demos.
+- S3-compatible object storage is optional and must be configured. Server-side encryption is requested by the adapter (AES-256 by default or KMS when configured), but bucket policy, KMS key policy, versioning, public-access blocks, backups and lifecycle settings require infrastructure validation.
+- OCR requires Tesseract and Poppler runtime packages; scanned-document quality and mixed digital/scanned page behavior still need representative fixture tests.
+- ClamAV scanning is fail-closed when required. Validate the actual ClamAV daemon, signature-update operations, timeouts and maximum stream size in the deployment environment.
+- The asynchronous worker and retention worker are implemented, but need operational validation for concurrency, crash recovery, alerting, dead-letter handling and object-store failure scenarios.
+- OIDC token validation and database membership resolution are implemented behind OIDC configuration; provider-specific claims, provisioning, key rotation, account lifecycle and production identity-provider tests remain deployment work.
+- Retrieval supports sparse/dense RRF and optional cross-encoder reranking. A reranker is not active unless RERANKER_MODEL and its optional dependency are configured.
+- Retrieval metric calculation is implemented, but a frozen gold dataset, benchmark execution, thresholds and measured results are still pending.
+- In-memory fallback and synthetic demo login remain available only for local demos/tests. They are not production identity or persistence modes.
 
 This is a portfolio implementation, not a production-ready support platform.
