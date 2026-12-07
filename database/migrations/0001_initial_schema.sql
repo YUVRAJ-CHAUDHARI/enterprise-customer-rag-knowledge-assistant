@@ -4,8 +4,6 @@
 --   SET LOCAL app.tenant_id = '<tenant-uuid>';
 -- Never accept tenant_id from an untrusted request body or from the LLM.
 
-BEGIN;
-
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE SCHEMA IF NOT EXISTS app;
 
@@ -492,7 +490,6 @@ CREATE POLICY tenant_isolation ON tenants
   USING (id = app.current_tenant_id())
   WITH CHECK (id = app.current_tenant_id());
 
-COMMIT;
 
 -- Operational notes:
 -- 1. Use a non-owner application DB role; table owners/BYPASSRLS roles can bypass policies.
