@@ -1,7 +1,1002 @@
 [
-  {"query":"configure single sign on SAML","expected_document_ids":["northstar-sso"]},
-  {"query":"invalid assertion consumer service URL","expected_document_ids":["northstar-sso"]},
-  {"query":"rotate identity provider signing certificate","expected_document_ids":["northstar-sso"]},
-  {"query":"customer subscription billing cycle","expected_document_ids":["northstar-billing"]},
-  {"query":"reset a user password","expected_document_ids":["northstar-account"]}
+  {
+    "id": "rag-001",
+    "category": "product_documentation",
+    "query": "How do I configure SAML single sign-on?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-002",
+    "category": "product_documentation",
+    "query": "Where can an administrator find the SSO settings?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-003",
+    "category": "product_documentation",
+    "query": "What identity provider details are required for SSO?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-004",
+    "category": "product_documentation",
+    "query": "How do I enter the assertion consumer service URL?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-005",
+    "category": "product_documentation",
+    "query": "How can I update the SAML issuer entity ID?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-006",
+    "category": "product_documentation",
+    "query": "Where do I upload identity provider metadata XML?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-007",
+    "category": "product_documentation",
+    "query": "How do I map the email NameID attribute?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-008",
+    "category": "product_documentation",
+    "query": "What should I check when SAML audience validation fails?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-009",
+    "category": "product_documentation",
+    "query": "How can I fix an invalid ACS URL error?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-010",
+    "category": "product_documentation",
+    "query": "How do I rotate an expired SSO signing certificate?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-011",
+    "category": "product_documentation",
+    "query": "Why does SSO fail when identity provider clocks differ?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-012",
+    "category": "product_documentation",
+    "query": "How can I test SSO before enforcing it?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-013",
+    "category": "product_documentation",
+    "query": "What should I do when SAML signature validation fails?",
+    "expected_document_ids": [
+      "eval-sso"
+    ]
+  },
+  {
+    "id": "rag-014",
+    "category": "billing_policy",
+    "query": "Where can I download a PDF invoice?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-015",
+    "category": "billing_policy",
+    "query": "How do I view previous invoices and payment history?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-016",
+    "category": "billing_policy",
+    "query": "How can I change the billing contact?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-017",
+    "category": "billing_policy",
+    "query": "Where do I update company tax details?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-018",
+    "category": "billing_policy",
+    "query": "What happens when a subscription payment fails?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-019",
+    "category": "billing_policy",
+    "query": "How can I retry a failed card payment?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-020",
+    "category": "billing_policy",
+    "query": "When does plan proration apply?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-021",
+    "category": "billing_policy",
+    "query": "How do I review the tax breakdown on an invoice?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-022",
+    "category": "billing_policy",
+    "query": "Which payment methods are supported?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-023",
+    "category": "billing_policy",
+    "query": "How do I request a refund?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-024",
+    "category": "billing_policy",
+    "query": "Who can review a refund request?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-025",
+    "category": "billing_policy",
+    "query": "How do I update the payment method before retrying?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-026",
+    "category": "billing_policy",
+    "query": "Where are invoice details located in the admin console?",
+    "expected_document_ids": [
+      "eval-billing"
+    ]
+  },
+  {
+    "id": "rag-027",
+    "category": "account_access",
+    "query": "How can a user reset a forgotten password?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-028",
+    "category": "account_access",
+    "query": "Where is the password reset option on sign in?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-029",
+    "category": "account_access",
+    "query": "How do I invite a new workspace user?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-030",
+    "category": "account_access",
+    "query": "How can an administrator deactivate an account?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-031",
+    "category": "account_access",
+    "query": "Where can I change a user's role?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-032",
+    "category": "account_access",
+    "query": "How do I reset multi-factor authentication for a user?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-033",
+    "category": "account_access",
+    "query": "How can I update my display name?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-034",
+    "category": "account_access",
+    "query": "Where do I change the account time zone?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-035",
+    "category": "account_access",
+    "query": "How do I update notification preferences?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-036",
+    "category": "account_access",
+    "query": "What is required for account recovery?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-037",
+    "category": "account_access",
+    "query": "How can I revoke active sessions?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-038",
+    "category": "account_access",
+    "query": "How do I change the profile locale?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-039",
+    "category": "account_access",
+    "query": "Which email is used for password recovery?",
+    "expected_document_ids": [
+      "eval-account"
+    ]
+  },
+  {
+    "id": "rag-040",
+    "category": "troubleshooting",
+    "query": "What should I check when application pages load slowly?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-041",
+    "category": "troubleshooting",
+    "query": "How can I diagnose browser performance problems?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-042",
+    "category": "troubleshooting",
+    "query": "Which browser troubleshooting steps should I try?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-043",
+    "category": "troubleshooting",
+    "query": "Why might a report export fail?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-044",
+    "category": "troubleshooting",
+    "query": "What can cause an expired session error during export?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-045",
+    "category": "troubleshooting",
+    "query": "How do I collect an error request ID?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-046",
+    "category": "troubleshooting",
+    "query": "What details should I capture before escalating an issue?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-047",
+    "category": "troubleshooting",
+    "query": "How can browser extensions affect the application?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-048",
+    "category": "troubleshooting",
+    "query": "Where can I check for a service incident?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-049",
+    "category": "troubleshooting",
+    "query": "Why does a large date range cause export problems?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-050",
+    "category": "troubleshooting",
+    "query": "How do I troubleshoot insufficient permission errors?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-051",
+    "category": "troubleshooting",
+    "query": "What information helps reproduce an application bug?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-052",
+    "category": "troubleshooting",
+    "query": "How can I clear cached application data?",
+    "expected_document_ids": [
+      "eval-troubleshooting"
+    ]
+  },
+  {
+    "id": "rag-053",
+    "category": "data_export",
+    "query": "How do I create a CSV report export?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-054",
+    "category": "data_export",
+    "query": "Where can I export data to an XLSX file?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-055",
+    "category": "data_export",
+    "query": "How do I select a date range for an export?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-056",
+    "category": "data_export",
+    "query": "Can I choose a timezone for report exports?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-057",
+    "category": "data_export",
+    "query": "Where can I select export columns and filters?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-058",
+    "category": "data_export",
+    "query": "Why does a large export run asynchronously?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-059",
+    "category": "data_export",
+    "query": "Where can I find export history?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-060",
+    "category": "data_export",
+    "query": "How long does an export download link remain valid?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-061",
+    "category": "data_export",
+    "query": "Which permission is needed to export customer data?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-062",
+    "category": "data_export",
+    "query": "How can I download a completed report?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-063",
+    "category": "data_export",
+    "query": "How do I limit sensitive fields in an export?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-064",
+    "category": "data_export",
+    "query": "What happens after an export job completes?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-065",
+    "category": "data_export",
+    "query": "Where are report export settings located?",
+    "expected_document_ids": [
+      "eval-export"
+    ]
+  },
+  {
+    "id": "rag-066",
+    "category": "api_usage",
+    "query": "How do I create an API access token?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-067",
+    "category": "api_usage",
+    "query": "Where are API keys managed?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-068",
+    "category": "api_usage",
+    "query": "How should I send a bearer token to the REST API?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-069",
+    "category": "api_usage",
+    "query": "Which HTTP header carries API authorization?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-070",
+    "category": "api_usage",
+    "query": "What content type should API requests use?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-071",
+    "category": "api_usage",
+    "query": "Why does the API return HTTP 429?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-072",
+    "category": "api_usage",
+    "query": "How should clients handle the Retry-After header?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-073",
+    "category": "api_usage",
+    "query": "What is exponential backoff with jitter?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-074",
+    "category": "api_usage",
+    "query": "How do I paginate API results with cursors?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-075",
+    "category": "api_usage",
+    "query": "How can I prevent duplicate API write requests?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-076",
+    "category": "api_usage",
+    "query": "Where should API secrets be stored?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-077",
+    "category": "api_usage",
+    "query": "How do I rotate a compromised API key?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-078",
+    "category": "api_usage",
+    "query": "Why should API tokens never appear in browser code?",
+    "expected_document_ids": [
+      "eval-api"
+    ]
+  },
+  {
+    "id": "rag-079",
+    "category": "security",
+    "query": "How do I apply least privilege to workspace roles?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-080",
+    "category": "security",
+    "query": "Why should administrators enable multi-factor authentication?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-081",
+    "category": "security",
+    "query": "Where can I review administrative audit logs?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-082",
+    "category": "security",
+    "query": "Which events are recorded in the audit log?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-083",
+    "category": "security",
+    "query": "How do I investigate an unexpected role change?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-084",
+    "category": "security",
+    "query": "What should I do if an API key is compromised?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-085",
+    "category": "security",
+    "query": "Why must private keys not be shared with support?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-086",
+    "category": "security",
+    "query": "How should access tokens be protected?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-087",
+    "category": "security",
+    "query": "What information must not be included in a support ticket?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-088",
+    "category": "security",
+    "query": "How can I review data export activity?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-089",
+    "category": "security",
+    "query": "Where can I audit API key creation?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-090",
+    "category": "security",
+    "query": "What should happen after suspected account compromise?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-091",
+    "category": "security",
+    "query": "How do I reduce unnecessary access to customer data?",
+    "expected_document_ids": [
+      "eval-security"
+    ]
+  },
+  {
+    "id": "rag-092",
+    "category": "escalation",
+    "query": "How do I open a support ticket?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-093",
+    "category": "escalation",
+    "query": "Where can I contact the support team?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-094",
+    "category": "escalation",
+    "query": "What information should a ticket summary contain?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-095",
+    "category": "escalation",
+    "query": "How do I report a critical production outage?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-096",
+    "category": "escalation",
+    "query": "Which details help support reproduce an issue?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-097",
+    "category": "escalation",
+    "query": "Should I include the request ID in a ticket?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-098",
+    "category": "escalation",
+    "query": "How do I describe business impact for an urgent issue?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-099",
+    "category": "escalation",
+    "query": "Can support tickets include passwords?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-100",
+    "category": "escalation",
+    "query": "What sensitive information must be excluded from attachments?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-101",
+    "category": "escalation",
+    "query": "How can an agent link a ticket to an incident?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-102",
+    "category": "escalation",
+    "query": "When should diagnostic logs be attached?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-103",
+    "category": "escalation",
+    "query": "How do I set the severity of a support ticket?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-104",
+    "category": "escalation",
+    "query": "What should I include when escalating a production issue?",
+    "expected_document_ids": [
+      "eval-tickets"
+    ]
+  },
+  {
+    "id": "rag-105",
+    "category": "integrations",
+    "query": "Where do I configure third-party integrations?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-106",
+    "category": "integrations",
+    "query": "How does administrator consent work for OAuth integrations?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-107",
+    "category": "integrations",
+    "query": "What are OAuth scopes used for?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-108",
+    "category": "integrations",
+    "query": "How do I configure a webhook endpoint?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-109",
+    "category": "integrations",
+    "query": "Why must webhook endpoints use HTTPS?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-110",
+    "category": "integrations",
+    "query": "How can I verify a webhook signature?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-111",
+    "category": "integrations",
+    "query": "Where can I find webhook delivery history?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-112",
+    "category": "integrations",
+    "query": "How should transient webhook failures be retried?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-113",
+    "category": "integrations",
+    "query": "What does a webhook response code indicate?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-114",
+    "category": "integrations",
+    "query": "How do I rotate an exposed webhook signing secret?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-115",
+    "category": "integrations",
+    "query": "How can I inspect a failed webhook event?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-116",
+    "category": "integrations",
+    "query": "What is the purpose of a webhook event identifier?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-117",
+    "category": "integrations",
+    "query": "Where are integration settings in the workspace?",
+    "expected_document_ids": [
+      "eval-integrations"
+    ]
+  },
+  {
+    "id": "rag-118",
+    "category": "subscription_policy",
+    "query": "Where can I view my subscription renewal date?",
+    "expected_document_ids": [
+      "eval-subscription"
+    ]
+  },
+  {
+    "id": "rag-119",
+    "category": "subscription_policy",
+    "query": "How do I check the current plan limits?",
+    "expected_document_ids": [
+      "eval-subscription"
+    ]
+  },
+  {
+    "id": "rag-120",
+    "category": "subscription_policy",
+    "query": "Where can I see the workspace seat count?",
+    "expected_document_ids": [
+      "eval-subscription"
+    ]
+  },
+  {
+    "id": "rag-121",
+    "category": "subscription_policy",
+    "query": "How do I upgrade an eligible subscription?",
+    "expected_document_ids": [
+      "eval-subscription"
+    ]
+  },
+  {
+    "id": "rag-122",
+    "category": "subscription_policy",
+    "query": "How can I downgrade a workspace plan?",
+    "expected_document_ids": [
+      "eval-subscription"
+    ]
+  },
+  {
+    "id": "rag-123",
+    "category": "subscription_policy",
+    "query": "When are seat changes prorated?",
+    "expected_document_ids": [
+      "eval-subscription"
+    ]
+  },
+  {
+    "id": "rag-124",
+    "category": "subscription_policy",
+    "query": "When does a subscription cancellation take effect?",
+    "expected_document_ids": [
+      "eval-subscription"
+    ]
+  },
+  {
+    "id": "rag-125",
+    "category": "subscription_policy",
+    "query": "What happens when I cancel before renewal?",
+    "expected_document_ids": [
+      "eval-subscription"
+    ]
+  }
 ]
