@@ -158,3 +158,39 @@ def test_query_intent_classifier_covers_support_routes():
     assert classify_query("My subscription payment failed yesterday") == "billing_policy"
     assert classify_query("My account cannot sign in after reset") == "account_context"
     assert classify_query("The export feature is not working today") == "troubleshooting"
+
+
+def test_explicit_model_abstention_is_not_overridden_by_extractive_fallback(monkeypatch):
+    import app.orchestration as orchestration
+
+    monkeypatch.setattr(
+        orchestration, "_generate_grounded",
+        lambda *_: {"answer": "", "source_chunk_ids": []},
+    )
+    result = run_rag_workflow(
+        "How can an administrator enable SSO?", "tenant-a",
+        pipeline=FakePipeline([source_hit()]),
+    )
+    assert result["abstained"] is True
+    assert result["reason"] == "model_abstained"
+    assert result["citations"] == []
+
+
+def test_customer_role_is_passed_to_authorized_retrieval():
+    class CustomerPipeline:
+        calls = 0
+
+        def search(self, tenant_id, query, limit=5, role_code="support_agent"):
+            self.calls += 1
+            assert tenant_id == "tenant-a"
+            assert role_code == "customer"
+            return []
+
+    pipeline = CustomerPipeline()
+    result = run_rag_workflow(
+        "How can I update my account profile?", "tenant-a",
+        role_code="customer", pipeline=pipeline,
+        demo_answer_fn=lambda *_: {"answer": "", "citations": [], "abstained": True},
+    )
+    assert result["abstained"] is True
+    assert pipeline.calls == 1
