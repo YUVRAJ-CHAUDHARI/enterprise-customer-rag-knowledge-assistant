@@ -1,0 +1,37 @@
+import json
+
+from app.knowledge.evaluation import evaluate_retrieval
+
+
+def test_retrieval_metrics_match_hand_calculated_fixture(tmp_path):
+    dataset = [
+        {"query": "sso", "expected_document_ids": ["doc-a", "doc-b"]},
+        {"query": "billing", "expected_document_ids": ["doc-c"]},
+    ]
+    path = tmp_path / "golden.json"
+    path.write_text(json.dumps(dataset), encoding="utf-8")
+
+    results = {
+        "sso": [{"document_id": "doc-b"}, {"document_id": "doc-x"}],
+        "billing": [{"document_id": "doc-c"}],
+    }
+    metrics = evaluate_retrieval(str(path), lambda query, k: results[query][:k], k=2)
+
+    assert metrics["cases"] == 2
+    assert metrics["k"] == 2
+    assert metrics["recall_at_k"] == 0.75
+    assert metrics["mrr_at_k"] == 0.75
+    assert 0.0 < metrics["ndcg_at_k"] <= 1.0
+
+
+def test_empty_dataset_returns_zero_metrics(tmp_path):
+    path = tmp_path / "empty.json"
+    path.write_text("[]", encoding="utf-8")
+    metrics = evaluate_retrieval(str(path), lambda *_: [], k=5)
+    assert metrics == {
+        "cases": 0,
+        "k": 5,
+        "recall_at_k": 0.0,
+        "mrr_at_k": 0.0,
+        "ndcg_at_k": 0.0,
+    }
