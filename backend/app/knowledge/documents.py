@@ -16,7 +16,6 @@ class ExtractedPage:
 
 
 def extract_document(filename: str, content: bytes) -> list[ExtractedPage]:
-    """Extract text from PDF or DOCX while preserving page/paragraph provenance."""
     suffix = Path(filename).suffix.lower()
     if not content:
         raise ValueError("The uploaded document is empty")
@@ -25,6 +24,8 @@ def extract_document(filename: str, content: bytes) -> list[ExtractedPage]:
             reader = PdfReader(BytesIO(content), strict=True)
             if reader.is_encrypted:
                 raise ValueError("Encrypted PDFs are not supported")
+            if len(reader.pages) > 250:
+                raise ValueError("PDF exceeds the 250-page ingestion limit")
             pages = [ExtractedPage((page.extract_text() or "").strip(), i + 1)
                      for i, page in enumerate(reader.pages)]
         except ValueError:
@@ -32,25 +33,34 @@ def extract_document(filename: str, content: bytes) -> list[ExtractedPage]:
         except Exception as exc:
             raise ValueError("The PDF could not be parsed") from exc
         if not any(page.text for page in pages):
-            raise ValueError("No extractable text found; OCR is not enabled")
+            try:
+                from pdf2image import convert_from_bytes
+                import pytesseract
+                images = convert_from_bytes(content, dpi=200, first_page=1, last_page=250)
+                pages = [ExtractedPage(pytesseract.image_to_string(image).strip(), index + 1)
+                         for index, image in enumerate(images)]
+            except Exception as exc:
+                raise ValueError("Scanned PDF requires OCR dependencies (Tesseract and Poppler)") from exc
+        if not any(page.text for page in pages):
+            raise ValueError("No readable text found in PDF after OCR")
         return pages
     if suffix == ".docx":
         try:
             document = DocxDocument(BytesIO(content))
             output: list[ExtractedPage] = []
-            current_section: str | None = None
+            section: str | None = None
             for paragraph in document.paragraphs:
-                text = paragraph.text.strip()
-                if not text:
+                value = paragraph.text.strip()
+                if not value:
                     continue
                 if paragraph.style and paragraph.style.name.lower().startswith("heading"):
-                    current_section = text
-                output.append(ExtractedPage(text, None, current_section))
+                    section = value
+                output.append(ExtractedPage(value, None, section))
             for table in document.tables:
                 for row in table.rows:
                     cells = [cell.text.strip() for cell in row.cells]
                     if any(cells):
-                        output.append(ExtractedPage(" | ".join(cells), None, current_section))
+                        output.append(ExtractedPage(" | ".join(cells), None, section))
         except Exception as exc:
             raise ValueError("The DOCX could not be parsed") from exc
         if not output:
