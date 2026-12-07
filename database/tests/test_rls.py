@@ -166,10 +166,10 @@ def test_postgres_hybrid_store_search_is_tenant_and_role_scoped():
         hits_a = store.search(tenant_a, "support_agent", "confidential SSO configuration", None, 5)
         hits_b = store.search(tenant_b, "support_agent", "confidential SSO configuration", None, 5)
         assert len(hits_a) == 1
-        assert hits_a[0]["document_id"] == document_a
+        assert str(hits_a[0]["document_id"]) == document_a
         assert "Tenant A confidential" in hits_a[0]["content"]
         assert len(hits_b) == 1
-        assert hits_b[0]["document_id"] == document_b
+        assert str(hits_b[0]["document_id"]) == document_b
         assert "Tenant B confidential" in hits_b[0]["content"]
         assert store.search(tenant_a, "customer", "confidential SSO configuration", None, 5) == []
     finally:
