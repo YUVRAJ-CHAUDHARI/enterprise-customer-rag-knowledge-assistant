@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import boto3
 
@@ -24,7 +24,7 @@ class ObjectStorage:
 
     def put(self, tenant_id: str, document_id: str, version_id: str, filename: str,
             content: bytes) -> str:
-        key = f"tenants/{tenant_id}/documents/{document_id}/versions/{version_id}/{filename}"
+        safe_name = quote(filename.replace("/", "_").replace("\\\\", "_"), safe="._-")\n        key = f"tenants/{tenant_id}/documents/{document_id}/versions/{version_id}/{safe_name}"
         encryption = {"ServerSideEncryption": "aws:kms", "SSEKMSKeyId": self.kms_key_id} if self.kms_key_id else {"ServerSideEncryption": "AES256"}
         self.client.put_object(Bucket=self.bucket, Key=key, Body=content, **encryption)
         return f"s3://{self.bucket}/{key}"
