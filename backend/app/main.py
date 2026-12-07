@@ -73,6 +73,8 @@ async def upload_knowledge_document(file: UploadFile = File(...),
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="Maximum upload size is 10 MB")
     try:
+        if os.getenv("S3_BUCKET"):
+            return queue_upload(principal["tenant_id"], filename, content)
         return knowledge_pipeline.ingest(principal["tenant_id"], filename, content)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
