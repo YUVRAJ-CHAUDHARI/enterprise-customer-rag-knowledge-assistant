@@ -182,7 +182,8 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
             if strongest >= MIN_EVIDENCE_SCORE:
                 return {"route": "generate"}
         # Synthetic fallback is permitted only in the isolated in-memory demo mode.
-        if os.getenv("APP_ENV", "development").lower() != "production":
+        if (state.get("role_code", "support_agent") in {"tenant_admin", "support_agent"}
+                and os.getenv("APP_ENV", "development").lower() != "production"):
             legacy = demo_answer(state["question"], state["tenant_id"])
             from .demo_data import DOCUMENTS
             allowed_demo_ids = {
