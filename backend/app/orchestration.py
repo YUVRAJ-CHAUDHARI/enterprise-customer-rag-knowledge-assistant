@@ -134,7 +134,7 @@ def _generate_grounded(question: str, hits: list[dict[str, Any]]) -> dict[str, A
     }
 
 def _is_retryable_retrieval_error(exc: Exception) -> bool:
-    if isinstance(exc, (TimeoutError, ConnectionError, OSError)):
+    if isinstance(exc, (TimeoutError, ConnectionError)):
         return True
     try:
         import httpx
@@ -181,7 +181,7 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
             if strongest >= MIN_EVIDENCE_SCORE:
                 return {"route": "generate"}
         # Synthetic fallback is permitted only in the isolated in-memory demo mode.
-        if getattr(store, "store", None) is None:
+        if os.getenv("APP_ENV", "development").lower() != "production":
             legacy = demo_answer(state["question"], state["tenant_id"])
             from .demo_data import DOCUMENTS
             allowed_demo_ids = {
@@ -230,6 +230,8 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
 
     def validate_citations(state: RAGState) -> dict:
         result = state.get("result", {})
+        if result.get("abstained"):
+            return {"result": result}
         hits = state.get("hits", [])
         allowed = {
             (str(hit.get("document_id")), str(hit.get("chunk_id")))
