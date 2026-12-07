@@ -298,11 +298,12 @@ def test_customer_chat_uses_langgraph_workflow(monkeypatch):
         ),
     )
     client = TestClient(main.app)
-    login_response = client.post(\n        "/auth/demo-login",\n        json={"email": "maya@northstar.demo", "password": "maya-demo"},\n    )\n    assert login_response.status_code == 200\n    headers = {"Authorization": "Bearer " + login_response.json()["access_token"]}
-    response = client.post(
-        "/chat", headers=headers,
-        json={"question": "How do I update my account profile?"},
+    login_response = client.post(
+        "/auth/demo-login",
+        json={"email": "maya@northstar.demo", "password": "maya-demo"},
     )
+    assert login_response.status_code == 200
+    headers = {"Authorization": "Bearer " + login_response.json()["access_token"]}
     assert response.status_code == 200
     assert calls == [(
         "How do I update my account profile?",
