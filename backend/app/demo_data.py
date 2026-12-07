@@ -1,5 +1,8 @@
 """Fictional seed content. Never replace with employer or real customer data."""
-TENANTS = {"northstar": "tenant-northstar", "bluepeak": "tenant-bluepeak"}
+TENANTS = {
+    "northstar": "10000000-0000-4000-8000-000000000001",
+    "bluepeak": "10000000-0000-4000-8000-000000000002",
+}
 USERS = {
     "agent@northstar.demo": {"password":"northstar-demo", "sub":"agent-1", "tenant_id":TENANTS["northstar"], "role":"support_agent"},
     "maya@northstar.demo": {"password":"maya-demo", "sub":"maya-1", "tenant_id":TENANTS["northstar"], "role":"customer", "customer_id":"customer-maya"},
