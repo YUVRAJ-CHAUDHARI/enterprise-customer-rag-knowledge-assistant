@@ -69,12 +69,14 @@ def process_one(engine) -> bool:
                     "state":"failed" if permanent or job["attempt_count"] >= 3 else "pending"})
             connection.execute(text("""
                 UPDATE ingestion_jobs
-                SET status=:status,error_code=:code,error_summary=:error,finished_at=:finished
+                SET status=:status,error_code=:code,error_summary=:error,
+                    finished_at=CASE WHEN :terminal THEN now() ELSE NULL END
                 WHERE tenant_id=:tenant AND id=:job
             """), {"tenant":tenant_id,"job":job_id,
                     "status":"failed" if permanent or job["attempt_count"] >= 3 else "queued",
                     "code":"MALWARE_REJECTED" if isinstance(exc, MalwareScanError) else "INGESTION_FAILED",
-                    "error":str(exc)[:500],"finished":None if not permanent and job["attempt_count"] < 3 else "now()"})
+                    "error":str(exc)[:500],
+                    "terminal": permanent or job["attempt_count"] >= 3})
     return True
 
 
