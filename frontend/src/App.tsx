@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useState, type FormEvent} from "react";
 import {Bot, BookOpen, ChevronDown, CircleHelp, Command, Headphones, LayoutDashboard, LifeBuoy, LockKeyhole, MessageSquare, Search, Send, ShieldCheck, Sparkles, Ticket, UserRound, Users} from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -8,7 +8,7 @@ export default function App(){
  const [token,setToken]=useState(""); const [email,setEmail]=useState("agent@northstar.demo"); const [password,setPassword]=useState("northstar-demo");
  const [question,setQuestion]=useState(""); const [messages,setMessages]=useState<Message[]>([{role:"assistant",text:"Hello! I can help with product documentation, SSO troubleshooting and authorized customer context. Answers are grounded in approved Northstar support content."}]);
  const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [customer,setCustomer]=useState<any>(null); const [ticket,setTicket]=useState<any>(null);
- async function login(e:React.FormEvent){e.preventDefault();setError("");try{const r=await fetch(API+"/auth/demo-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Login failed");setToken(d.access_token)}catch(err:any){setError(err.message)}}
+ async function login(e:FormEvent){e.preventDefault();setError("");try{const r=await fetch(API+"/auth/demo-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Login failed");setToken(d.access_token)}catch(err:any){setError(err.message)}}
  async function ask(q=question){if(!q.trim()||!token)return;setMessages(m=>[...m,{role:"user",text:q}]);setQuestion("");setBusy(true);setError("");try{const r=await fetch(API+"/chat",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({question:q})});const d=await r.json();if(!r.ok)throw new Error(d.detail);setMessages(m=>[...m,{role:"assistant",text:d.answer,citations:d.citations,abstained:d.abstained}])}catch(err:any){setError(err.message)}finally{setBusy(false)}}
  async function loadCustomer(){try{const r=await fetch(API+"/customers/customer-maya",{headers:{Authorization:"Bearer "+token}});const d=await r.json();if(!r.ok)throw new Error(d.detail);setCustomer(d)}catch(err:any){setError(err.message)}}
  async function escalate(){try{const r=await fetch(API+"/tickets",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"Idempotency-Key":"northstar-demo-escalation-001"},body:JSON.stringify({subject:"SSO access issue",description:"Escalation requested from the support assistant demo."})});const d=await r.json();if(!r.ok)throw new Error(d.detail);setTicket(d.ticket)}catch(err:any){setError(err.message)}}
