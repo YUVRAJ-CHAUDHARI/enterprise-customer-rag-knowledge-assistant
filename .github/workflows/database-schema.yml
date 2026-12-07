@@ -1,58 +1,59 @@
-name: Database schema validation
-
+name: PostgreSQL schema and RLS integration
 on:
   push:
-    paths:
-      - "database/**"
-      - ".github/workflows/database-schema.yml"
+    paths: ["database/**", "backend/app/database.py", "backend/pyproject.toml", ".github/workflows/database-schema.yml"]
   pull_request:
-    paths:
-      - "database/**"
-      - ".github/workflows/database-schema.yml"
+    paths: ["database/**", "backend/app/database.py", "backend/pyproject.toml", ".github/workflows/database-schema.yml"]
   workflow_dispatch:
-
+permissions:
+  contents: read
 jobs:
-  apply-schema:
+  postgres-rls:
     runs-on: ubuntu-latest
     services:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_DB: customer_rag_test
-          POSTGRES_USER: schema_test
-          POSTGRES_PASSWORD: schema_test_password
-        ports:
-          - 5432:5432
+          POSTGRES_DB: support_assistant
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-admin-password
+        ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U schema_test -d customer_rag_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
+          --health-cmd "pg_isready -U postgres -d support_assistant"
+          --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
-      - name: Apply schema
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install migration and test driver
+        run: pip install "psycopg[binary]>=3.2,<4" pytest
+      - name: Apply versioned migrations
         env:
-          PGPASSWORD: schema_test_password
-        run: |
-          psql -h localhost -U schema_test -d customer_rag_test \
-            -v ON_ERROR_STOP=1 -f database/schema.sql
-      - name: Verify extensions, tables and RLS
+          MIGRATION_DATABASE_URL: postgresql://postgres:ci-admin-password@localhost:5432/support_assistant
+        run: python database/migrate.py
+      - name: Provision non-owner runtime login
         env:
-          PGPASSWORD: schema_test_password
-        shell: bash
+          PGPASSWORD: ci-admin-password
+          APP_DB_PASSWORD: ci-runtime-password
         run: |
-          psql -h localhost -U schema_test -d customer_rag_test -v ON_ERROR_STOP=1 -c "SELECT extname FROM pg_extension WHERE extname = 'vector';"
-
-          table_count=$(psql -h localhost -U schema_test -d customer_rag_test -At -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public';")
-          if [ "$table_count" -lt 25 ]; then
-            echo "Expected at least 25 public tables; found $table_count"
-            exit 1
-          fi
-
-          rls_count=$(psql -h localhost -U schema_test -d customer_rag_test -At -c "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity AND c.relforcerowsecurity;")
-          if [ "$rls_count" -lt 23 ]; then
-            echo "Expected at least 23 RLS-protected tables; found $rls_count"
-            exit 1
-          fi
-
-          echo "Schema checks passed: $table_count tables; $rls_count RLS-protected tables."
+          psql -h localhost -U postgres -d support_assistant -v ON_ERROR_STOP=1 -v app_password="$APP_DB_PASSWORD" <<'SQL'
+          DO $$ BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_runtime') THEN
+              CREATE ROLE app_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+            END IF;
+          END $$;
+          ALTER ROLE app_runtime NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          GRANT CONNECT ON DATABASE support_assistant TO app_runtime;
+          GRANT USAGE ON SCHEMA public, app TO app_runtime;
+          GRANT SELECT ON TABLE users, roles TO app_runtime;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE tenants, tenant_memberships, membership_roles, customers, customer_user_access, products, subscriptions, payments, documents, document_versions, document_chunks, document_role_grants, ingestion_jobs, conversations, messages, support_tickets, tool_execution_logs, retrieval_logs, retrieval_log_chunks, feedback, evaluation_runs, audit_logs, refresh_sessions TO app_runtime;
+          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_runtime;
+          GRANT EXECUTE ON FUNCTION app.current_tenant_id() TO app_runtime;
+          SELECT format('ALTER ROLE app_runtime PASSWORD %L', :'app_password') \\gexec
+          SQL
+      - name: Run RLS isolation tests as app_runtime
+        env:
+          DATABASE_ADMIN_URL: postgresql://postgres:ci-admin-password@localhost:5432/support_assistant
+          DATABASE_URL: postgresql://app_runtime:ci-runtime-password@localhost:5432/support_assistant
+        run: pytest -q database/tests/test_rls.py
