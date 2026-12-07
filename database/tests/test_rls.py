@@ -39,8 +39,8 @@ def test_tenant_context_isolation_and_write_check():
                 runtime.execute("SELECT set_config('app.tenant_id', %s, true)", (tenant_a,))
                 rows = runtime.execute("SELECT id FROM customers ORDER BY id").fetchall()
                 assert [str(row[0]) for row in rows] == [customer_a]
-                with runtime.transaction():
-                    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    with runtime.transaction():
                         runtime.execute("INSERT INTO customers(tenant_id,external_ref) VALUES (%s,'forbidden')",
                                         (tenant_b,))
             # A local tenant setting must not survive transaction completion.
@@ -52,4 +52,5 @@ def test_tenant_context_isolation_and_write_check():
                 assert [str(row[0]) for row in rows] == [customer_b]
     finally:
         with psycopg.connect(ADMIN_URL) as admin:
+            admin.execute("DELETE FROM customers WHERE tenant_id IN (%s,%s)", (tenant_a, tenant_b))
             admin.execute("DELETE FROM tenants WHERE id IN (%s,%s)", (tenant_a, tenant_b))
