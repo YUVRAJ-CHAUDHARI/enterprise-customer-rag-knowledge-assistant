@@ -1,4 +1,5 @@
 from uuid import uuid4
+import os
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from .demo_data import CUSTOMERS, USERS
 from .knowledge.pipeline import knowledge_pipeline
+from .knowledge.async_upload import queue_upload
 from .rag import answer, answer_from_chunks
 from .security import current_principal, issue_token
 
@@ -48,6 +50,8 @@ def health():
 
 @app.post("/auth/demo-login")
 def demo_login(payload: LoginRequest):
+    if os.getenv("OIDC_ISSUER"):
+        raise HTTPException(status_code=404, detail="Demo login is disabled when OIDC is configured")
     user = USERS.get(payload.email.lower())
     if not user or user["password"] != payload.password:
         raise HTTPException(status_code=401, detail="Invalid demo credentials")
@@ -74,6 +78,27 @@ async def upload_knowledge_document(file: UploadFile = File(...),
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/knowledge/documents/async", status_code=202)
+async def queue_knowledge_document(file: UploadFile = File(...),
+                                  principal: dict = Depends(current_principal)):
+    if principal.get("role") not in {"tenant_admin", "support_agent"}:
+        raise HTTPException(status_code=403, detail="Only support staff can upload knowledge documents")
+    if not os.getenv("S3_BUCKET"):
+        raise HTTPException(status_code=503, detail="Private object storage is not configured")
+    filename = file.filename or ""
+    if not filename.lower().endswith((".pdf", ".docx")):
+        raise HTTPException(status_code=415, detail="Only PDF and DOCX files are supported")
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Maximum upload size is 10 MB")
+    try:
+        return queue_upload(principal["tenant_id"], filename, content)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Upload could not be queued") from exc
 
 
 @app.get("/knowledge/documents")
