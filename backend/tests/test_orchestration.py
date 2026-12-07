@@ -244,3 +244,69 @@ def test_tenant_b_documents_are_never_returned_for_tenant_a():
     cited_ids = {item["document_id"] for item in result["citations"]}
     assert "tenant-b-secret-document" not in cited_ids
     assert all(item["document_id"] == "doc-1" for item in result["citations"])
+
+def test_claim_validation_abstains_when_answer_contains_unsupported_claim(monkeypatch):
+    import app.orchestration as orchestration
+
+    monkeypatch.setattr(
+        orchestration, "_generate_grounded",
+        lambda *_: {
+            "answer": "Open Admin settings. The product launches next Tuesday.",
+            "source_chunk_ids": ["chunk-1"],
+        },
+    )
+    result = run_rag_workflow(
+        "How can an administrator enable SSO?", "tenant-a",
+        pipeline=FakePipeline([source_hit()]),
+    )
+    assert result["abstained"] is True
+    assert result["reason"] == "claim_support_validation_failed"
+    assert result["citations"] == []
+
+
+def test_claim_validation_preserves_supported_answer(monkeypatch):
+    import app.orchestration as orchestration
+
+    monkeypatch.setattr(
+        orchestration, "_generate_grounded",
+        lambda *_: {
+            "answer": "Open Admin settings. Enable SSO from the security settings page.",
+            "source_chunk_ids": ["chunk-1"],
+        },
+    )
+    result = run_rag_workflow(
+        "How can an administrator enable SSO?", "tenant-a",
+        pipeline=FakePipeline([source_hit()]),
+    )
+    assert result["abstained"] is False
+    assert result["evaluation"]["all_claims_supported"] is True
+
+
+def test_customer_chat_uses_langgraph_workflow(monkeypatch):
+    import app.main as main
+    from fastapi.testclient import TestClient
+
+    calls = []
+    monkeypatch.setattr(
+        main, "run_rag_workflow",
+        lambda question, tenant_id, role_code: (
+            calls.append((question, tenant_id, role_code)) or {
+                "answer": "Customer workflow response.",
+                "citations": [], "abstained": True,
+                "reason": "insufficient_evidence", "workflow": "abstention",
+            }
+        ),
+    )
+    client = TestClient(main.app)
+    headers = login("maya@northstar.demo", "maya-demo")
+    response = client.post(
+        "/chat", headers=headers,
+        json={"question": "How do I update my account profile?"},
+    )
+    assert response.status_code == 200
+    assert calls == [(
+        "How do I update my account profile?",
+        "northstar",
+        "customer",
+    )]
+    assert response.json()["workflow"] == "abstention"
