@@ -13,7 +13,7 @@
 | Telemetry | Langfuse + structured logs/metrics | LLM traces, latency, token and cost visibility |
 | Local runtime | Docker Compose | Reproducible local environment |
 
-These are intended stack choices, not claims that the application is implemented.
+These are intended stack choices. The knowledge pipeline and bounded LangGraph RAG workflow are implemented on the feature branch; external model, identity and operational integrations remain configuration-dependent.
 
 ## Logical view
 
