@@ -10,7 +10,7 @@
 
 **Advanced RAG · AI Application Engineering · Secure Data Integration · Agentic Workflows**
 
-**Status:** In Development — design/database foundation plus synthetic full-stack demo foundation  
+**Status:** In Development — PostgreSQL-backed knowledge pipeline and synthetic full-stack demo; external infrastructure and production validation remain open  
 **Project format:** Independent portfolio project · Synthetic data only
 
 [Architecture](docs/architecture.md) · [Showcase overview](docs/showcase-overview.md) · [Demo scenarios](docs/demo-scenarios.md) · [Requirements](docs/requirements.md) · [Database design](docs/database-design.md) · [Threat model](docs/threat-model.md) · [Evaluation plan](docs/evaluation-plan.md) · [Roadmap](docs/roadmap.md)
@@ -71,11 +71,17 @@ These are planned application-level choices unless explicitly marked as implemen
 | Application architecture | Documented in this showcase baseline |
 | Threat model | Documented in this showcase baseline |
 | Evaluation plan | Documented in this showcase baseline |
-| FastAPI demo API and signed demo tokens | Implemented (synthetic demo only; no production identity) |
-| Deterministic tenant-filtered lexical retrieval | Implemented; hybrid retrieval and ingestion remain planned |
-| LangGraph workflow and production provider adapters | Not implemented |
-| React UI and local synthetic demo | Implemented in the feature branch; not production-ready |
-| Backend API regression tests | Added; CI result pending |\n| Measured retrieval/answer evaluation results | Not available yet |
+| PostgreSQL migrations, runtime/worker roles and RLS tests | Implemented; latest PostgreSQL CI passed |
+| PDF/DOCX extraction, chunking, checksums and versioning | Implemented; OCR fallback added; scanned-file quality still needs fixture validation |
+| S3-compatible encrypted object storage and async ingestion | Implemented behind configuration; real bucket/KMS/IAM validation pending |
+| ClamAV scanning and worker retry/lease recovery | Implemented; backend and scanner CI passed; live daemon validation pending |
+| PostgreSQL sparse/dense retrieval and RRF | Implemented; dense search requires configured embeddings |
+| Optional cross-encoder reranking | Implemented behind RERANKER_MODEL; not enabled by default |
+| OIDC JWT validation and DB membership resolution | Implemented behind provider configuration; real IdP integration pending |
+| Retention and physical purge worker | Implemented; object-version lifecycle and legal-hold policy remain infrastructure responsibilities |
+| React UI and synthetic demo | Implemented in the feature branch; not production-ready |
+| Latest CI on feature branch | Backend, database/RLS and frontend passed; full-stack Compose smoke test still running |
+| Measured retrieval/answer evaluation results | Not published; current golden fixture is a small smoke set |
 
 **Important:** A schema and design documents do not make this a completed or production-ready application. Features will be marked implemented only after code and relevant tests exist. Metrics are targets until measured.
 
@@ -120,7 +126,7 @@ Full milestones and exit criteria: [Roadmap](docs/roadmap.md).
 
 ## Screenshots and evidence
 
-No application screenshots are published yet because the end-to-end UI and workflows are not implemented. The [demo guide](docs/demo-scenarios.md) defines the six screenshots to capture after each flow is runnable. We will publish only genuine runs with synthetic data and measured results.
+No application screenshots are published yet. The UI exists, but genuine screenshots should be captured from a verified end-to-end run. The [demo guide](docs/demo-scenarios.md) defines the six screenshots to capture after each flow is runnable. We will publish only genuine runs with synthetic data and measured results.
 
 ## Success criteria
 
@@ -132,7 +138,7 @@ The project becomes a **runnable MVP showcase** only when a new user can start i
 
 ## Runnable synthetic demo (implementation branch)
 
-A first end-to-end demonstration is now included on the `feat/complete-mvp-foundation` branch:
+The `feat/complete-mvp-foundation` branch contains the synthetic demo and a PostgreSQL-backed knowledge pipeline:
 
 - FastAPI endpoints for demo login, tenant-scoped knowledge answers, customer context and mock escalation.
 - React + TypeScript support workspace with citations, customer context and escalation panels.
@@ -140,7 +146,7 @@ A first end-to-end demonstration is now included on the `feat/complete-mvp-found
 - API tests covering citation responses, abstention, customer ownership, cross-tenant denial and idempotent ticket creation.
 - Backend test workflow and local Docker Compose application services.
 
-**Demo limitations:** this first implementation uses deterministic lexical retrieval and in-memory records. It does not yet connect the application to the PostgreSQL schema, a hosted LLM, LangGraph, production identity, external customer systems or a real ticketing provider. It is a portfolio demo foundation, not a production system. See [Implementation Status](docs/implementation-status.md) and [API Contract](docs/api-contract.md).
+**Demo limitations:** S3, KMS, embeddings, ClamAV, OIDC and reranking require explicit configuration and real infrastructure validation. The support UI, customer context and ticket actions remain synthetic/demo integrations; answer synthesis is deterministic and no LangGraph agent or hosted LLM is claimed. Retrieval evaluation scores have not yet been measured. This is a portfolio implementation, not a production-ready service. See [Implementation Status](docs/implementation-status.md) and [API Contract](docs/api-contract.md).
 
 ### Run the application locally
 
@@ -155,4 +161,4 @@ docker compose up --build
 
 Demo support-agent login: `agent@northstar.demo` / `northstar-demo`.
 
-For direct backend tests, follow [Implementation Status](docs/implementation-status.md). The UI and API are separate services; the database service initializes the existing schema but is not yet the persistence layer used by this demo API.
+For setup, tests, configuration and known limitations, see [Implementation Status](docs/implementation-status.md) and [Knowledge Pipeline](docs/knowledge-pipeline.md).
