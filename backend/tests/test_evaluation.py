@@ -35,3 +35,37 @@ def test_empty_dataset_returns_zero_metrics(tmp_path):
         "mrr_at_k": 0.0,
         "ndcg_at_k": 0.0,
     }
+
+from app.knowledge.evaluation import evaluate_claim_support
+
+
+def test_claim_support_evaluation_accepts_lexically_supported_claims():
+    result = evaluate_claim_support(
+        "Open Admin settings. Enable SSO using the security page.",
+        ["Open Admin settings and enable SSO using the security page."],
+    )
+    assert result["all_claims_supported"] is True
+    assert result["claim_count"] == 2
+    assert result["method"] == "lexical_overlap_heuristic"
+
+
+def test_claim_support_evaluation_rejects_unsupported_claims():
+    result = evaluate_claim_support(
+        "Open Admin settings. The product launches next Tuesday.",
+        ["Open Admin settings and enable SSO using the security page."],
+    )
+    assert result["all_claims_supported"] is False
+    assert result["supported_claim_count"] == 1
+    assert result["claim_coverage"] == 0.5
+
+
+def test_claim_support_evaluation_rejects_empty_evidence():
+    result = evaluate_claim_support("Enable SSO in Admin settings.", [])
+    assert result["all_claims_supported"] is False
+    assert result["claim_coverage"] == 0.0
+
+
+def test_claim_support_threshold_must_be_valid():
+    import pytest
+    with pytest.raises(ValueError):
+        evaluate_claim_support("Claim.", ["Claim."], min_token_coverage=1.1)
