@@ -5,11 +5,13 @@ services:
       POSTGRES_DB: support_assistant
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-local-runtime-only-change-me}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./database/init/002-runtime-role.sh:/docker-entrypoint-initdb.d/002-runtime-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d support_assistant"]
       interval: 5s
@@ -20,6 +22,7 @@ services:
     environment:
       APP_ENV: development
       JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-before-use}
+      DATABASE_URL: postgresql+psycopg://app_runtime:${APP_DB_PASSWORD:-local-runtime-only-change-me}@db:5432/support_assistant
     ports:
       - "8000:8000"
     depends_on:
