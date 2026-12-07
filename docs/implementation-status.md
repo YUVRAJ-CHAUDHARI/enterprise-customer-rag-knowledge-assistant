@@ -5,65 +5,55 @@ This repository contains a research-led portfolio implementation. Status is inte
 ## Implemented in this branch
 
 - FastAPI demo API with health, demo login, tenant-scoped knowledge answers, customer context and ticket escalation endpoints.
-- HMAC-signed short-lived demo access tokens.
-- Synthetic Northstar and BluePeak tenants and fictional customer/document records.
-- Tenant-filtered lexical retrieval over the original fixture corpus with source/version/section citations and abstention.
-- PDF/DOCX knowledge ingestion module: PDF page text, DOCX paragraphs/headings/tables, chunking with overlap and provenance.
-- Optional OpenAI-compatible 1536-dimensional embedding adapter; missing credentials explicitly falls back to sparse retrieval.
-- BM25-style sparse ranking, cosine dense ranking and reciprocal-rank fusion when vectors are available.
-- Authenticated knowledge upload, listing and search endpoints with tenant scope taken from the signed demo principal.
-- SHA-256 duplicate detection within tenant, 10 MB upload cap and file-extension allow-list.
-- Customer ownership checks and tenant boundary checks in API routes.
-- Role-gated, idempotent mock ticket creation.
-- React + TypeScript support workspace with login, assistant, citations, customer context and escalation views.
-- Backend API and knowledge-pipeline tests covering extraction, chunking, retrieval fusion, duplicate handling, tenant isolation and upload validation.
+- HMAC-signed short-lived demo access tokens and synthetic Northstar/BluePeak tenant identities.
+- PDF/DOCX extraction, heading/table parsing, page and section provenance, overlapping chunking and SHA-256 deduplication.
+- Optional 1536-dimensional OpenAI-compatible embeddings.
+- PostgreSQL document, immutable-version, chunk, vector and ingestion-job persistence when DATABASE_URL is configured.
+- PostgreSQL English full-text search plus optional pgvector cosine search fused with Reciprocal Rank Fusion.
+- Tenant-local database transactions, RLS-backed row filtering and document-role grants for support_staff roles.
+- Version-aware re-ingestion, current-version search and soft-delete lifecycle.
+- Authenticated upload/list/search/delete APIs; support chat uses indexed chunks when present and returns chunk/document citations.
+- In-memory fallback for local tests when DATABASE_URL is absent.
+- Existing React + TypeScript support workspace, synthetic customer context and mock escalation.
+- Backend unit/API tests plus PostgreSQL RLS and persistence integration tests in CI.
 
 ## Explicit limitations
 
-- Demo data, uploaded document metadata and chunks are held in process memory; restart clears them.
-- The knowledge pipeline is exposed through dedicated knowledge endpoints; the existing chat endpoint still uses its original synthetic fixture corpus.
-- PostgreSQL/pgvector schema exists, but document and chunk repositories are not wired to it; the knowledge pipeline is not durable or suitable for multiple API replicas.
-- Semantic embeddings require an explicitly configured OpenAI-compatible API key. Without it, search is sparse-only. No embeddings are fabricated.
-- PDF support extracts embedded text only. Scanned PDFs need an OCR adapter.
-- Retrieval is a portfolio BM25-like sparse implementation plus optional cosine dense ranking and RRF; no production reranker, calibrated thresholds or measured benchmark is claimed.
-- No external LLM is called. The current chat answer generator is deterministic.
-- No production SSO, refresh-token rotation, external customer-provider integration, external ticketing integration, malware scanning, durable ingestion workers, production deployment or complete deletion lifecycle is included.
-- The JWT secret and demo credentials are for local demonstration only.
-- Database RLS integration and least-privilege runtime-role tests remain separate work.
+- Demo authentication maps synthetic users to fixed tenant UUIDs; production OIDC and database membership resolution are not implemented.
+- Original file binaries are not retained; the current storage URI is an inline checksum reference. Encrypted object storage is required for production.
+- Scanned PDF OCR, malware scanning, durable background workers, retries and extraction sandboxing are not included.
+- Chat answer synthesis is deterministic, not an external LLM call. No reranker, retrieval calibration or measured benchmark is claimed.
+- Soft deletion hides data from the application but does not implement retention/purge or external object-store deletion.
+- In-memory fallback is process-local and not suitable for multi-replica production use.
+- Customer-specific document ACLs and production authorization policy are not implemented.
+- JWT secret and demo credentials are local demonstration values only.
 
 ## Local run
 
 Backend:
 
-```bash
-cd backend
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -e ".[dev]"
-cp .env.example .env
-uvicorn app.main:app --reload
-pytest -q
-```
+    cd backend
+    python -m venv .venv
+    pip install -e ".[dev]"
+    uvicorn app.main:app --reload
+    pytest -q
+
+For PostgreSQL-backed local execution, configure DATABASE_URL for the non-owner app_runtime role and apply the numbered migrations using a separate MIGRATION_DATABASE_URL.
 
 Frontend:
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open the Vite URL. The API defaults to http://localhost:8000.
+    cd frontend
+    npm install
+    npm run dev
 
 ## Knowledge pipeline
 
-See [Knowledge Pipeline](knowledge-pipeline.md) for ingestion, chunking, embedding, hybrid retrieval API, configuration and limitations.
+See [Knowledge Pipeline](knowledge-pipeline.md) for API usage, database storage, hybrid retrieval, configuration, versioning, deletion and remaining production gaps.
 
 ## Demo credentials
 
-- Support agent: `agent@northstar.demo` / `northstar-demo`
-- Customer: `maya@northstar.demo` / `maya-demo`
-- BluePeak agent: `agent@bluepeak.demo` / `bluepeak-demo`
+- Support agent: agent@northstar.demo / northstar-demo
+- Customer: maya@northstar.demo / maya-demo
+- BluePeak agent: agent@bluepeak.demo / bluepeak-demo
 
-These credentials are intentionally public demo credentials. Never reuse them outside the synthetic demo.
+These are intentionally public synthetic demo credentials. Never reuse them outside the demo.
