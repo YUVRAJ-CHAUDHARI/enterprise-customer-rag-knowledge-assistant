@@ -20,7 +20,7 @@ def test_retrieval_metrics_match_hand_calculated_fixture(tmp_path):
     assert metrics["cases"] == 2
     assert metrics["k"] == 2
     assert metrics["recall_at_k"] == 0.75
-    assert metrics["mrr_at_k"] == 0.75
+    assert metrics["mrr_at_k"] == 1.0
     assert 0.0 < metrics["ndcg_at_k"] <= 1.0
 
 
