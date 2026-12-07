@@ -45,7 +45,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_worker;
 
 CREATE OR REPLACE FUNCTION app.claim_ingestion_job()
-RETURNS TABLE(job_id uuid, tenant_id uuid, document_id uuid, version_id uuid, storage_uri text, attempt_count integer)
+RETURNS TABLE(job_id uuid, tenant_id uuid, document_id uuid, version_id uuid, storage_uri text)
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, public, app
 AS $$
@@ -60,9 +60,9 @@ BEGIN
     UPDATE public.ingestion_jobs j
        SET status = 'running', attempt_count = attempt_count + 1, started_at = now()
       FROM candidate c WHERE j.id = c.id
-    RETURNING j.id, j.tenant_id, j.document_id, j.document_version_id, j.attempt_count
+    RETURNING j.id, j.tenant_id, j.document_id, j.document_version_id
   )
-  SELECT c.id, c.tenant_id, c.document_id, c.document_version_id, v.storage_uri, c.attempt_count
+  SELECT c.id, c.tenant_id, c.document_id, c.document_version_id, v.storage_uri
   FROM claimed c
   JOIN public.document_versions v
     ON v.tenant_id = c.tenant_id AND v.id = c.document_version_id;
