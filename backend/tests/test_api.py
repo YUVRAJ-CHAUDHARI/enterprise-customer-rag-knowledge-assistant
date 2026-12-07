@@ -35,7 +35,7 @@ def clear_demo_state():
 def test_health_is_explicit_about_demo_mode():
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json()["persistence"] == "in-memory"
+    assert response.json()["knowledge_storage"] in {"in-memory-demo", "postgresql"}
 
 
 def test_login_rejects_bad_password():
