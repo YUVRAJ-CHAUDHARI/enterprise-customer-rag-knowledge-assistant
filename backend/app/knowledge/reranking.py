@@ -19,8 +19,7 @@ class CrossEncoderReranker:
             except ImportError as exc:
                 raise RuntimeError("Install the 'rerank' extra to use RERANKER_MODEL") from exc
             self._model = CrossEncoder(self.model_name)
-        pairs = [(query, hit["content"]) for hit in hits]
-        scores = self._model.predict(pairs)
+        scores = self._model.predict([(query, hit["content"]) for hit in hits])
         ranked = [{**hit, "rerank_score": float(score)}
                   for hit, score in zip(hits, scores)]
         return sorted(ranked, key=lambda item: item["rerank_score"], reverse=True)[:limit]
