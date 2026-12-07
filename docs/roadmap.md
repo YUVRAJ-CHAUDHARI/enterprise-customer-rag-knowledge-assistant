@@ -41,9 +41,9 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Safe abstention and clarification paths.
 - [x] Bounded retry for transient retrieval failures only.
 - [x] Regression tests for retrieval, citations, injection, clarification and retries.
-- [ ] Validate end-to-end against PostgreSQL + configured embedding/model services.
-- [ ] Build a frozen 125+ case evaluation dataset and publish measured Recall@k, MRR@k, nDCG@k, citation correctness and faithfulness.
-- [ ] Add claim-level citation entailment checks and benchmark release gates.
+- [ ] Validate end-to-end against PostgreSQL + configured embedding/model services and record the current run's benchmark output.
+- [x] Build a frozen 125-case synthetic evaluation dataset and fictional corpus; add reproducible lexical-baseline Recall@k, MRR@k and nDCG@k benchmark runner to CI.
+- [ ] Add claim-level citation entailment checks, answer faithfulness evaluation and benchmark release gates.
 
 **Exit:** Workflow regression tests pass; configured service integration and measured benchmark gates are published.
 
@@ -63,8 +63,8 @@ Build a credible showcase in verified increments. **Documented** means the desig
 **Exit:** Agent actions are narrow, authorized, auditable and safe to retry.
 
 ## Phase 7 — Evaluation, observability and governance
-- [ ] Build and version 125+ synthetic evaluation cases.
-- [ ] Add retrieval, answer, grounding, workflow and security benchmarks.
+- [x] Build and version 125 synthetic evaluation cases and a 10-document fictional corpus.
+- [ ] Extend beyond the lexical retrieval baseline to answer, grounding, workflow and security benchmarks.
 - [ ] Add traces, latency, token and cost reporting with redaction.
 - [ ] Add CI quality/security gates.
 - [ ] Publish measured results with model/dataset/configuration metadata.
