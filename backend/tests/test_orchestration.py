@@ -304,6 +304,10 @@ def test_customer_chat_uses_langgraph_workflow(monkeypatch):
     )
     assert login_response.status_code == 200
     headers = {"Authorization": "Bearer " + login_response.json()["access_token"]}
+    response = client.post(
+        "/chat", headers=headers,
+        json={"question": "How do I update my account profile?"},
+    )
     assert response.status_code == 200
     assert calls == [(
         "How do I update my account profile?",
