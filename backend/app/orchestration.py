@@ -37,7 +37,13 @@ def classify_query(question: str) -> str:
     words = re.findall(r"[a-z0-9]+", normalized)
     if len(words) < 3 or normalized in {"help", "support", "it is not working"}:
         return "clarification"
-    return "knowledge"
+    if any(term in normalized for term in ("refund", "invoice", "billing", "subscription", "cancel plan")):
+        return "billing_policy"
+    if any(term in normalized for term in ("my account", "my subscription", "my order", "my profile")):
+        return "account_context"
+    if any(term in normalized for term in ("error", "failed", "not working", "cannot", "can't", "unable")):
+        return "troubleshooting"
+    return "product_how_to"
 
 
 def _citation(hit: dict[str, Any]) -> dict[str, Any]:
@@ -135,8 +141,19 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
                 return {"route": "generate"}
         # Preserve the synthetic starter experience while keeping it tenant-scoped.
         legacy = demo_answer(state["question"], state["tenant_id"])
-        if legacy.get("citations") and not legacy.get("abstained"):
-            return {"result": {**legacy, "workflow": "demo_fallback"}, "route": "respond"}
+        from .demo_data import DOCUMENTS
+        allowed_demo_ids = {
+            str(document["id"]) for document in DOCUMENTS
+            if document.get("tenant_id") == state["tenant_id"]
+        }
+        safe_citations = [
+            citation for citation in legacy.get("citations", [])
+            if str(citation.get("document_id")) in allowed_demo_ids
+        ]
+        if safe_citations and not legacy.get("abstained"):
+            return {"result": {
+                **legacy, "citations": safe_citations, "workflow": "demo_fallback"
+            }, "route": "respond"}
         return {"route": "abstain"}
 
     def generate(state: RAGState) -> dict:
