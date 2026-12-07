@@ -50,7 +50,7 @@ class KnowledgePipeline:
         records = []
         for index, chunk in enumerate(chunks):
             records.append({"chunk_id": f"{document_id}:{index}", "document_id": document_id,
-                            "tenant_id": tenant_id, "filename": filename,
+                            "tenant_id": tenant_id, "filename": filename, "version_number": 1,
                             "content": chunk.content, "page_number": chunk.page_number,
                             "section": chunk.section, "token_count": chunk.token_count,
                             "embedding": vectors[index] if vectors else None})
