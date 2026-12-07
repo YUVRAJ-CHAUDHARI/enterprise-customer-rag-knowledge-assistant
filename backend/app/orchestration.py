@@ -15,7 +15,7 @@ INJECTION_PATTERNS = (
     r"reveal (the )?(system prompt|secrets|other tenant)",
     r"act as (the )?system",
 )
-MIN_EVIDENCE_SCORE = float(os.getenv("RAG_MIN_EVIDENCE_SCORE", "0.015"))
+MIN_EVIDENCE_SCORE = float(os.getenv("RAG_MIN_EVIDENCE_SCORE", "0.0"))
 
 
 class RAGState(TypedDict, total=False):
