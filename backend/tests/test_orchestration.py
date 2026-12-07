@@ -311,7 +311,7 @@ def test_customer_chat_uses_langgraph_workflow(monkeypatch):
     assert response.status_code == 200
     assert calls == [(
         "How do I update my account profile?",
-        "northstar",
+        "10000000-0000-4000-8000-000000000001",
         "customer",
     )]
     assert response.json()["workflow"] == "abstention"
