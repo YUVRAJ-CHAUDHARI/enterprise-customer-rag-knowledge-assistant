@@ -1,6 +1,6 @@
 # Evaluation & Quality Plan
 
-**Status:** A versioned 125-case synthetic SaaS retrieval dataset, fictional evaluation corpus, reproducible benchmark runner, and regression tests are implemented. CI executes the benchmark and prints Recall@5, MRR@5, and nDCG@5. The CI result for the current revision is pending.
+**Status:** A versioned 125-case synthetic SaaS retrieval dataset, fictional evaluation corpus, reproducible benchmark runner, and regression tests are implemented. CI executes the benchmark and prints Recall@5, MRR@5, and nDCG@5. The benchmark is part of backend CI. Check the latest commit's workflow run before treating its metrics as validated.
 
 ## Dataset
 
