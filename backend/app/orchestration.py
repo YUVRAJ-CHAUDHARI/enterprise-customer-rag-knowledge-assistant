@@ -120,10 +120,14 @@ def _generate_grounded(question: str, hits: list[dict[str, Any]]) -> dict[str, A
     parsed = json.loads(raw)
     answer_text = parsed.get("answer")
     source_ids = parsed.get("source_chunk_ids")
-    if not isinstance(answer_text, str) or not answer_text.strip():
-        raise ValueError("Answer model returned no grounded answer")
+    if not isinstance(answer_text, str):
+        raise ValueError("Answer model returned an invalid answer field")
     if not isinstance(source_ids, list) or not all(isinstance(item, str) for item in source_ids):
         raise ValueError("Answer model returned invalid source_chunk_ids")
+    # An explicit empty answer/source list means the model abstained; never replace it
+    # with a confident extractive answer.
+    if not answer_text.strip() or not source_ids:
+        return {"answer": "", "source_chunk_ids": []}
     return {
         "answer": answer_text.strip(),
         "source_chunk_ids": list(dict.fromkeys(source_ids)),
@@ -200,6 +204,12 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
             generated = _generate_grounded(state["question"], hits)
             answer_text = generated["answer"]
             source_ids = set(generated["source_chunk_ids"])
+            if not answer_text.strip() or not source_ids:
+                return {"result": {
+                    "answer": "I couldn't find enough supporting evidence to answer that confidently. I can help escalate this to a support agent.",
+                    "citations": [], "abstained": True,
+                    "reason": "model_abstained", "workflow": "abstention",
+                }}
         except Exception:
             # Provider or structured-output failures use a deterministic cited extractive answer.
             answer_text = _extractive_answer(hits)
