@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from .demo_data import CUSTOMERS, USERS
 from .knowledge.pipeline import knowledge_pipeline
-from .rag import answer
+from .rag import answer, answer_from_chunks
 from .security import current_principal, issue_token
 
 app = FastAPI(title="Customer Support Knowledge Assistant API", version="0.3.0",
@@ -117,6 +117,15 @@ def search_knowledge(payload: KnowledgeSearchRequest,
 
 @app.post("/chat")
 def chat(payload: ChatRequest, principal: dict = Depends(current_principal)):
+    if principal.get("role") in {"tenant_admin", "support_agent"}:
+        try:
+            hits = knowledge_pipeline.search(principal["tenant_id"], payload.question,
+                                             limit=4, role_code=principal["role"])
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail="Knowledge retrieval failed") from exc
+        if hits:
+            result = answer_from_chunks(payload.question, hits)
+            return {"conversation_id": "demo-" + principal["sub"], **result}
     result = answer(payload.question, principal["tenant_id"])
     return {"conversation_id": "demo-" + principal["sub"], **result}
 
