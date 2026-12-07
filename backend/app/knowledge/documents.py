@@ -32,15 +32,19 @@ def extract_document(filename: str, content: bytes) -> list[ExtractedPage]:
             raise
         except Exception as exc:
             raise ValueError("The PDF could not be parsed") from exc
-        if not any(page.text for page in pages):
+        if any(not page.text for page in pages):
             try:
                 from pdf2image import convert_from_bytes
                 import pytesseract
-                images = convert_from_bytes(content, dpi=200, first_page=1, last_page=250)
-                pages = [ExtractedPage(pytesseract.image_to_string(image).strip(), index + 1)
-                         for index, image in enumerate(images)]
+                images = convert_from_bytes(content, dpi=200, first_page=1, last_page=len(pages))
+                pages = [
+                    page if page.text else ExtractedPage(
+                        pytesseract.image_to_string(images[index]).strip(), page.page_number, page.section
+                    )
+                    for index, page in enumerate(pages)
+                ]
             except Exception as exc:
-                raise ValueError("Scanned PDF requires OCR dependencies (Tesseract and Poppler)") from exc
+                raise ValueError("Scanned PDF pages require OCR dependencies (Tesseract and Poppler)") from exc
         if not any(page.text for page in pages):
             raise ValueError("No readable text found in PDF after OCR")
         return pages
