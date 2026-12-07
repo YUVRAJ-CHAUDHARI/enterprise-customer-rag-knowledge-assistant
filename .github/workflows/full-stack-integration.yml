@@ -1,0 +1,45 @@
+name: Full-stack demo integration
+on:
+  push:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "database/**"
+      - "docker-compose.yml"
+      - ".github/workflows/full-stack-integration.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "database/**"
+      - "docker-compose.yml"
+      - ".github/workflows/full-stack-integration.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose-build-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose config -q
+      - name: Build and start full stack
+        run: docker compose up -d --build
+      - name: Wait for API health
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail http://localhost:8000/health; then exit 0; fi
+            sleep 3
+          done
+          docker compose logs
+          exit 1
+      - name: Verify web server responds
+        run: curl --fail --retry 15 --retry-delay 2 http://localhost:5173/
+      - name: Verify demo login and tenant-scoped chat
+        run: |
+          TOKEN=$(curl --fail -s http://localhost:8000/auth/demo-login -H 'Content-Type: application/json' -d '{"email":"agent@northstar.demo","password":"northstar-demo"}' | python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+          curl --fail -s http://localhost:8000/chat -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"question":"How do I enable SSO?"}' | python -c 'import json,sys; d=json.load(sys.stdin); assert d["citations"] and not d["abstained"]; print("API smoke test passed")'
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v
