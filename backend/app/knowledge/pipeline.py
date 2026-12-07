@@ -83,6 +83,10 @@ class KnowledgePipeline:
             except Exception as exc:
                 raise RuntimeError("Configured retrieval reranker failed") from exc
 
+        # Demo knowledge has no customer-specific document grants. Until explicit
+        # customer ACLs are provisioned, only support staff may retrieve it.
+        if role_code not in {"tenant_admin", "support_agent"}:
+            return []
         with self._lock:
             records = [chunk.copy() for chunks in self._chunks.values() for chunk in chunks
                        if chunk["tenant_id"] == tenant_id]
