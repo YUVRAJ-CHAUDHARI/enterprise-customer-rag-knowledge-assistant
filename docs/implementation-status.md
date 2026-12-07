@@ -1,59 +1,69 @@
 # Implementation Status
 
-This repository contains a research-led portfolio implementation. Status is intentionally separated from design intent.
+This page reports the implementation on `feat/complete-mvp-foundation`. Code presence, CI coverage, external-service validation and production readiness are separate claims.
 
-## Implemented in this branch
+## Implemented foundations
 
-- FastAPI demo API with health, demo login, tenant-scoped knowledge answers, customer context and ticket escalation endpoints.
-- HMAC-signed short-lived demo access tokens and synthetic Northstar/BluePeak tenant identities.
-- PDF/DOCX extraction, heading/table parsing, page and section provenance, overlapping chunking and SHA-256 deduplication.
-- Optional 1536-dimensional OpenAI-compatible embeddings.
-- PostgreSQL document, immutable-version, chunk, vector and ingestion-job persistence when DATABASE_URL is configured.
-- PostgreSQL English full-text search plus optional pgvector cosine search fused with Reciprocal Rank Fusion.
-- Tenant-local database transactions, RLS-backed row filtering and document-role grants for support_staff roles.
-- Version-aware re-ingestion, current-version search and soft-delete lifecycle.
-- Authenticated upload/list/search/delete APIs; support chat uses indexed chunks when present and returns chunk/document citations.
-- In-memory fallback for local tests when DATABASE_URL is absent.
-- Existing React + TypeScript support workspace, synthetic customer context and mock escalation.
-- Backend unit/API tests plus PostgreSQL RLS and persistence integration tests in CI.
+- FastAPI demo API with signed synthetic demo tokens and tenant-scoped knowledge endpoints.
+- Optional PostgreSQL persistence using a non-owner runtime role, tenant-local transactions and RLS.
+- PDF/DOCX parsing, page/section provenance, overlapping chunks and SHA-256 checksums.
+- Optional 1536-dimensional embeddings; PostgreSQL full-text and pgvector retrieval with Reciprocal Rank Fusion.
+- Optional cross-encoder reranking when `RERANKER_MODEL` and the `rerank` extra are configured.
+- S3-compatible original-file storage with server-side encryption requests (AES-256 default; KMS when configured).
+- Asynchronous ingestion queue and worker, ClamAV INSTREAM malware scanning, retry limits and stale-worker lease recovery.
+- OCR fallback for scanned pages in PDF documents using Tesseract and Poppler.
+- OIDC JWT validation and database-backed tenant membership resolution when OIDC is configured.
+- Soft-delete lifecycle with a configurable-in-code 30-day grace period and a physical database/object-store purge worker.
+- Retrieval metric calculator for Recall@k, MRR@k and nDCG@k.
+- Unit/API tests and PostgreSQL integration tests are wired into GitHub Actions.
 
-## Explicit limitations
+## Important behavior and limitations
 
-- Demo authentication maps synthetic users to fixed tenant UUIDs; production OIDC and database membership resolution are not implemented.
-- Original file binaries are not retained; the current storage URI is an inline checksum reference. Encrypted object storage is required for production.
-- Scanned PDF OCR, malware scanning, durable background workers, retries and extraction sandboxing are not included.
-- Chat answer synthesis is deterministic, not an external LLM call. No reranker, retrieval calibration or measured benchmark is claimed.
-- Soft deletion hides data from the application but does not implement retention/purge or external object-store deletion.
-- In-memory fallback is process-local and not suitable for multi-replica production use.
-- Customer-specific document ACLs and production authorization policy are not implemented.
-- JWT secret and demo credentials are local demonstration values only.
+- If `S3_BUCKET` is absent, the API uses the local synchronous/in-memory demonstration path; the durable asynchronous endpoint requires object storage.
+- If no embedding key is configured, indexing continues without dense vectors and retrieval falls back to sparse full-text search. The document can be searchable, but it is not dense-indexed.
+- Reranking is opt-in and does not run unless its model and dependencies are configured.
+- The evaluation calculator exists, but the current five-query golden fixture is only a smoke dataset. The 125+ case evaluation set and published benchmark results are not complete.
+- OIDC requires a real provider, correctly configured issuer/audience/JWKS and tenant claim, plus provisioned `users`, `tenant_memberships` and `membership_roles` rows. Demo login is disabled when OIDC is configured.
+- The retention worker deletes database rows and referenced S3 keys after the grace period. Bucket versioning, noncurrent-version expiry, backups, legal holds, KMS policies and object-lock settings must be configured and validated separately.
+- Worker retry lease timeout is 15 minutes and the maximum number of attempts is three. Operational alerting, dead-letter review and load/concurrency testing remain deployment work.
+- OCR and ClamAV code paths are covered by unit tests, but representative scanned-PDF quality and a live ClamAV daemon still require environment-level verification.
+- The UI and demo API remain synthetic. Customer-system and ticket integrations are mocks; deterministic answer synthesis is not a hosted LLM or LangGraph agent.
+- This repository is a portfolio implementation, not a production-ready service.
 
 ## Local run
 
-Backend:
+From the repository root:
 
-    cd backend
-    python -m venv .venv
-    pip install -e ".[dev]"
-    uvicorn app.main:app --reload
-    pytest -q
+```bash
+cp .env.example .env
+# Set unique local secrets before starting services.
+docker compose up --build
+```
 
-For PostgreSQL-backed local execution, configure DATABASE_URL for the non-owner app_runtime role and apply the numbered migrations using a separate MIGRATION_DATABASE_URL.
+- Web application: http://localhost:5173
+- API documentation: http://localhost:8000/docs
+- API health: http://localhost:8000/health
 
-Frontend:
+For a fresh database volume, Compose applies numbered migrations and provisions separate runtime and worker credentials. Existing volumes do not rerun initialization scripts; migrations run through the migration service.
 
-    cd frontend
-    npm install
-    npm run dev
+Backend unit tests:
 
-## Knowledge pipeline
+```bash
+cd backend
+pip install -e ".[dev,ocr]"
+pytest -q
+```
 
-See [Knowledge Pipeline](knowledge-pipeline.md) for API usage, database storage, hybrid retrieval, configuration, versioning, deletion and remaining production gaps.
+PostgreSQL integration tests require `DATABASE_ADMIN_URL` and `DATABASE_URL` for a real migrated database and provisioned non-owner role:
+
+```bash
+pytest -q database/tests
+```
 
 ## Demo credentials
 
-- Support agent: agent@northstar.demo / northstar-demo
-- Customer: maya@northstar.demo / maya-demo
-- BluePeak agent: agent@bluepeak.demo / bluepeak-demo
+- Support agent: `agent@northstar.demo` / `northstar-demo`
+- Customer: `maya@northstar.demo` / `maya-demo`
+- BluePeak agent: `agent@bluepeak.demo` / `bluepeak-demo`
 
-These are intentionally public synthetic demo credentials. Never reuse them outside the demo.
+These are public synthetic demo credentials. Never reuse them outside the demo.
