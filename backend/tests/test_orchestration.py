@@ -194,3 +194,53 @@ def test_customer_role_is_passed_to_authorized_retrieval():
     )
     assert result["abstained"] is True
     assert pipeline.calls == 1
+
+
+
+def test_model_outage_abstains_without_fabricating_an_answer(monkeypatch):
+    import app.orchestration as orchestration
+    import httpx
+
+    def unavailable(*_args, **_kwargs):
+        raise httpx.ConnectError("provider unavailable")
+
+    monkeypatch.setattr(orchestration, "_generate_grounded", unavailable)
+    result = run_rag_workflow(
+        "How can an administrator enable SSO?",
+        "tenant-a",
+        pipeline=FakePipeline([source_hit()]),
+    )
+    assert result["abstained"] is True
+    assert result["reason"] == "model_unavailable"
+    assert result["citations"] == []
+    assert "temporarily unavailable" in result["answer"]
+    assert "Enable SSO" not in result["answer"]
+
+
+def test_tenant_b_documents_are_never_returned_for_tenant_a():
+    class TenantScopedPipeline:
+        documents = {
+            "tenant-a": [source_hit("Tenant A SSO policy is configured in Security settings.")],
+            "tenant-b": [{
+                **source_hit("Tenant B confidential payroll configuration."),
+                "chunk_id": "tenant-b-secret-chunk",
+                "document_id": "tenant-b-secret-document",
+            }],
+        }
+
+        def search(self, tenant_id, query, limit=5, role_code="support_agent"):
+            return self.documents.get(tenant_id, [])[:limit]
+
+    pipeline = TenantScopedPipeline()
+    result = run_rag_workflow(
+        "How do I configure SSO?",
+        "tenant-a",
+        pipeline=pipeline,
+        demo_answer_fn=lambda *_: {
+            "answer": "", "citations": [], "abstained": True,
+            "reason": "no_supporting_evidence",
+        },
+    )
+    cited_ids = {item["document_id"] for item in result["citations"]}
+    assert "tenant-b-secret-document" not in cited_ids
+    assert all(item["document_id"] == "doc-1" for item in result["citations"])
