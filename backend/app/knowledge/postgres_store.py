@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from .object_storage import ObjectStorage
 
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
@@ -16,7 +17,7 @@ class PostgresKnowledgeStore:
         self.engine = engine
 
     def ingest(self, tenant_id: str, filename: str, checksum: str, pages: list,
-               chunks: list, vectors: list[list[float]] | None) -> dict:
+               chunks: list, vectors: list[list[float]] | None, storage_uri: str | None = None) -> dict:
         document_id = None
         with tenant_transaction(tenant_id, self.engine) as connection:
             duplicate = connection.execute(text("""
@@ -81,7 +82,7 @@ class PostgresKnowledgeStore:
                 "checksum": checksum,
                 "mime_type": "application/pdf" if filename.lower().endswith(".pdf")
                              else "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "storage_uri": f"inline://sha256/{checksum}",
+                "storage_uri": storage_uri or f"inline://sha256/{checksum}",
             }).scalar_one()
             connection.execute(text("""
                 UPDATE documents SET current_version_id = :version_id, updated_at = now()
@@ -213,7 +214,9 @@ class PostgresKnowledgeStore:
                 JOIN document_role_grants g
                   ON g.tenant_id = d.tenant_id AND g.document_id = d.id
                 WHERE d.tenant_id = :tenant_id AND d.lifecycle_status = 'active'
-                  AND g.role_code = :role_code AND g.permission IN ('read', 'manage')
+                      AND d.current_version_id = v.id
+                      AND v.extraction_status = 'ready'
+                      AND g.role_code = :role_code AND g.permission IN ('read', 'manage')
                 ORDER BY d.updated_at DESC
             """), {"tenant_id": tenant_id, "role_code": role_code}).mappings().all()
         return [dict(row) for row in rows]
@@ -221,7 +224,7 @@ class PostgresKnowledgeStore:
     def delete_document(self, tenant_id: str, document_id: str) -> bool:
         with tenant_transaction(tenant_id, self.engine) as connection:
             result = connection.execute(text("""
-                UPDATE documents SET lifecycle_status = 'deleted', updated_at = now()
+                UPDATE documents SET lifecycle_status = 'deleted', purge_after = now() + interval '30 days', updated_at = now()
                 WHERE tenant_id = :tenant_id AND id = :document_id
                   AND lifecycle_status = 'active'
             """), {"tenant_id": tenant_id, "document_id": document_id})
