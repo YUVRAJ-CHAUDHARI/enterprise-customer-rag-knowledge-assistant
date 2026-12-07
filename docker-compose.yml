@@ -1,22 +1,38 @@
 services:
   db:
     image: pgvector/pgvector:pg16
-    container_name: customer-rag-postgres
-    restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-customer_rag}
-      POSTGRES_USER: ${POSTGRES_USER:-rag_app}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: support_assistant
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rag_app} -d ${POSTGRES_DB:-customer_rag}"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d support_assistant"]
       interval: 5s
       timeout: 5s
-      retries: 15
-
+      retries: 10
+  api:
+    build: ./backend
+    environment:
+      APP_ENV: development
+      JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-before-use}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
 volumes:
   postgres_data:
