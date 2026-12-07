@@ -9,10 +9,10 @@ from .knowledge.pipeline import knowledge_pipeline
 from .rag import answer
 from .security import current_principal, issue_token
 
-app = FastAPI(title="Customer Support Knowledge Assistant API", version="0.2.0",
-              description="Synthetic-data demo API. Knowledge pipeline currently uses in-memory storage.")
+app = FastAPI(title="Customer Support Knowledge Assistant API", version="0.3.0",
+              description="Synthetic-data demo API with optional PostgreSQL/pgvector knowledge persistence.")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
-                   allow_credentials=False, allow_methods=["GET", "POST"],
+                   allow_credentials=False, allow_methods=["GET", "POST", "DELETE"],
                    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"])
 tickets: dict[str, dict] = {}
 idempotency: dict[str, str] = {}
@@ -40,7 +40,10 @@ class TicketRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "mode": "synthetic-demo", "persistence": "in-memory"}
+    from .database import engine
+    return {"status": "ok", "mode": "synthetic-demo",
+            "knowledge_storage": "postgresql" if knowledge_pipeline.store is not None else "in-memory-demo",
+            "database_configured": engine is not None}
 
 
 @app.post("/auth/demo-login")
@@ -73,17 +76,41 @@ async def upload_knowledge_document(file: UploadFile = File(...),
 
 @app.get("/knowledge/documents")
 def list_knowledge_documents(principal: dict = Depends(current_principal)):
-    return {"documents": knowledge_pipeline.list_documents(principal["tenant_id"]),
-            "storage": "in-memory-demo"}
+    role = principal.get("role", "customer")
+    if role not in {"tenant_admin", "support_agent"}:
+        raise HTTPException(status_code=403, detail="Document library access is restricted to support staff")
+    return {"documents": knowledge_pipeline.list_documents(principal["tenant_id"], role),
+            "storage": "postgresql" if knowledge_pipeline.store is not None else "in-memory-demo"}
+
+
+@app.delete("/knowledge/documents/{document_id}")
+def delete_knowledge_document(document_id: str, principal: dict = Depends(current_principal)):
+    if principal.get("role") not in {"tenant_admin", "support_agent"}:
+        raise HTTPException(status_code=403, detail="Only support staff can delete knowledge documents")
+    try:
+        deleted = knowledge_pipeline.delete_document(principal["tenant_id"], document_id)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Document deletion failed") from exc
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return {"document_id": document_id, "status": "deleted"}
 
 
 @app.post("/knowledge/search")
 def search_knowledge(payload: KnowledgeSearchRequest,
                      principal: dict = Depends(current_principal)):
-    hits = knowledge_pipeline.search(principal["tenant_id"], payload.query, payload.limit)
+    role = principal.get("role", "customer")
+    if role not in {"tenant_admin", "support_agent"}:
+        raise HTTPException(status_code=403, detail="Knowledge search is restricted to support staff")
+    try:
+        hits = knowledge_pipeline.search(principal["tenant_id"], payload.query,
+                                         payload.limit, role_code=role)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {"query": payload.query, "results": hits,
             "retrieval_mode": "hybrid" if hits and all(hit.get("dense_rank") for hit in hits)
-            else "sparse-fallback", "storage": "in-memory-demo"}
+            else "sparse-fallback",
+            "storage": "postgresql" if knowledge_pipeline.store is not None else "in-memory-demo"}
 
 
 @app.post("/chat")
