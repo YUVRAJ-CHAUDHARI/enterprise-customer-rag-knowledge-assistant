@@ -12,7 +12,7 @@ def main() -> None:
     database_url = os.environ.get("MIGRATION_DATABASE_URL")
     if not database_url:
         raise SystemExit("MIGRATION_DATABASE_URL is required; do not use the app_runtime role")
-    with psycopg.connect(database_url) as connection:
+    with psycopg.connect(database_url, autocommit=True) as connection:
         connection.execute("""
             CREATE TABLE IF NOT EXISTS public.schema_migrations (
                 version varchar(120) PRIMARY KEY,
