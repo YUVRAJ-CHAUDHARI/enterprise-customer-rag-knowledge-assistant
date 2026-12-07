@@ -24,9 +24,11 @@ def purge_one(engine) -> bool:
     tenant_id = str(candidate["tenant_id"])
     document_id = str(candidate["document_id"])
     try:
-        storage = ObjectStorage()
-        for uri in candidate["storage_uris"] or []:
-            if uri and uri.startswith("s3://"):
+        object_uris = [uri for uri in (candidate["storage_uris"] or [])
+                       if uri and uri.startswith("s3://")]
+        if object_uris:
+            storage = ObjectStorage()
+            for uri in object_uris:
                 storage.delete(uri)
 
         with tenant_transaction(tenant_id, engine) as connection:
