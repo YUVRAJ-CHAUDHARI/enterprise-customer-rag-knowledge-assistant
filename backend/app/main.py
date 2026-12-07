@@ -60,6 +60,8 @@ def demo_login(payload: LoginRequest):
 @app.post("/knowledge/documents", status_code=201)
 async def upload_knowledge_document(file: UploadFile = File(...),
                                     principal: dict = Depends(current_principal)):
+    if principal.get("role") not in {"tenant_admin", "support_agent"}:
+        raise HTTPException(status_code=403, detail="Only support staff can upload knowledge documents")
     filename = file.filename or ""
     if not filename.lower().endswith((".pdf", ".docx")):
         raise HTTPException(status_code=415, detail="Only PDF and DOCX files are supported")
