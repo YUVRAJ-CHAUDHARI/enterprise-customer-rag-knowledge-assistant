@@ -7,14 +7,16 @@ from threading import RLock
 from .chunking import chunk_pages
 from .documents import extract_document
 from .embeddings import EmbeddingConfigurationError, OpenAIEmbeddingProvider
+from .reranking import CrossEncoderReranker
 from .retrieval import hybrid_search
 
 
 class KnowledgePipeline:
-    """Tenant-scoped ingestion pipeline with PostgreSQL persistence when DATABASE_URL is set."""
+    """Tenant-scoped ingestion pipeline with PostgreSQL persistence when configured."""
 
-    def __init__(self, embedder=None, store=None):
+    def __init__(self, embedder=None, store=None, reranker=None):
         self.embedder = embedder or OpenAIEmbeddingProvider()
+        self.reranker = reranker or CrossEncoderReranker()
         if store is None:
             from ..database import engine
             if engine is not None:
@@ -73,13 +75,20 @@ class KnowledgePipeline:
                 pass
             except Exception as exc:
                 raise RuntimeError("Query embedding generation failed") from exc
-            return self.store.search(tenant_id, role_code, query, query_vector, limit)
+            candidates = self.store.search(
+                tenant_id, role_code, query, query_vector, max(limit * 4, limit)
+            )
+            try:
+                return self.reranker.rerank(query, candidates, limit)
+            except Exception as exc:
+                raise RuntimeError("Configured retrieval reranker failed") from exc
 
         with self._lock:
             records = [chunk.copy() for chunks in self._chunks.values() for chunk in chunks
                        if chunk["tenant_id"] == tenant_id]
         embedder = self.embedder if records and all(r.get("embedding") for r in records) else None
-        return hybrid_search(query, records, embedder=embedder, limit=limit)
+        candidates = hybrid_search(query, records, embedder=embedder, limit=max(limit * 4, limit))
+        return self.reranker.rerank(query, candidates, limit)
 
     def list_documents(self, tenant_id: str, role_code: str = "support_agent") -> list[dict]:
         if self.store is not None:
