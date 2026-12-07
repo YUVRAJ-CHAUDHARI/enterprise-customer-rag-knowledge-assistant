@@ -54,3 +54,66 @@ def test_tenant_context_isolation_and_write_check():
         with psycopg.connect(ADMIN_URL) as admin:
             admin.execute("DELETE FROM customers WHERE tenant_id IN (%s,%s)", (tenant_a, tenant_b))
             admin.execute("DELETE FROM tenants WHERE id IN (%s,%s)", (tenant_a, tenant_b))
+
+
+def test_document_and_chunk_retrieval_isolated_between_tenants():
+    """The real runtime role must never see another tenant's knowledge rows."""
+    tenant_a, tenant_b = str(uuid.uuid4()), str(uuid.uuid4())
+    document_a, document_b = str(uuid.uuid4()), str(uuid.uuid4())
+    version_a, version_b = str(uuid.uuid4()), str(uuid.uuid4())
+    with psycopg.connect(ADMIN_URL) as admin:
+        admin.execute(
+            "INSERT INTO tenants(id,name,slug) VALUES (%s,'Knowledge A',%s),(%s,'Knowledge B',%s)",
+            (tenant_a, f"knowledge-a-{tenant_a}", tenant_b, f"knowledge-b-{tenant_b}"),
+        )
+        for tenant_id, document_id, version_id, title, checksum, content in (
+            (tenant_a, document_a, version_a, "Tenant A handbook", "a" * 64,
+             "Tenant A confidential knowledge"),
+            (tenant_b, document_b, version_b, "Tenant B handbook", "b" * 64,
+             "Tenant B confidential knowledge"),
+        ):
+            admin.execute(
+                "INSERT INTO documents(id,tenant_id,source_type,title,lifecycle_status) "
+                "VALUES (%s,%s,'upload',%s,'active')",
+                (document_id, tenant_id, title),
+            )
+            admin.execute(
+                "INSERT INTO document_versions(id,tenant_id,document_id,version_number,"
+                "checksum_sha256,storage_uri,extraction_status) "
+                "VALUES (%s,%s,%s,1,%s,%s,'ready')",
+                (version_id, tenant_id, document_id, checksum, f"inline://{checksum}"),
+            )
+            admin.execute(
+                "UPDATE documents SET current_version_id=%s WHERE id=%s",
+                (version_id, document_id),
+            )
+            admin.execute(
+                "INSERT INTO document_chunks(tenant_id,document_version_id,chunk_index,content) "
+                "VALUES (%s,%s,0,%s)",
+                (tenant_id, version_id, content),
+            )
+        admin.commit()
+    try:
+        with psycopg.connect(RUNTIME_URL) as runtime:
+            with runtime.transaction():
+                runtime.execute("SELECT set_config('app.tenant_id', %s, true)", (tenant_a,))
+                rows = runtime.execute(
+                    "SELECT d.title, c.content FROM document_chunks c "
+                    "JOIN document_versions v ON v.tenant_id=c.tenant_id AND v.id=c.document_version_id "
+                    "JOIN documents d ON d.tenant_id=v.tenant_id AND d.id=v.document_id "
+                    "ORDER BY d.title"
+                ).fetchall()
+                assert rows == [("Tenant A handbook", "Tenant A confidential knowledge")]
+                assert "Tenant B confidential knowledge" not in {row[1] for row in rows}
+            with runtime.transaction():
+                runtime.execute("SELECT set_config('app.tenant_id', %s, true)", (tenant_b,))
+                rows = runtime.execute(
+                    "SELECT d.title, c.content FROM document_chunks c "
+                    "JOIN document_versions v ON v.tenant_id=c.tenant_id AND v.id=c.document_version_id "
+                    "JOIN documents d ON d.tenant_id=v.tenant_id AND d.id=v.document_id"
+                ).fetchall()
+                assert rows == [("Tenant B handbook", "Tenant B confidential knowledge")]
+    finally:
+        with psycopg.connect(ADMIN_URL) as admin:
+            admin.execute("DELETE FROM documents WHERE tenant_id IN (%s,%s)", (tenant_a, tenant_b))
+            admin.execute("DELETE FROM tenants WHERE id IN (%s,%s)", (tenant_a, tenant_b))
