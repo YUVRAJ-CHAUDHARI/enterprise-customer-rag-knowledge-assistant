@@ -47,6 +47,8 @@ def pipeline():
                                  store=PostgresKnowledgeStore(runtime))
     yield instance
     with admin.begin() as connection:
+        connection.execute(text("DELETE FROM ingestion_jobs WHERE tenant_id IN (:a, :b)"),
+                           {"a": TENANT_A, "b": TENANT_B})
         connection.execute(text("DELETE FROM documents WHERE tenant_id IN (:a, :b)"),
                            {"a": TENANT_A, "b": TENANT_B})
     runtime.dispose()
