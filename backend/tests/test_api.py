@@ -143,3 +143,12 @@ def test_demo_login_disabled_outside_development(monkeypatch):
         "email": "agent@northstar.demo", "password": "northstar-demo"
     })
     assert response.status_code == 404
+
+def test_operational_metrics_are_admin_only():
+    customer_headers = login("maya@northstar.demo", "maya-demo")
+    assert client.get("/ops/metrics", headers=customer_headers).status_code == 403
+    admin_headers = login("agent@northstar.demo", "northstar-demo")
+    response = client.get("/ops/metrics", headers=admin_headers)
+    assert response.status_code == 200
+    assert "app_http_requests_total" in response.text
+    assert "customer-maya" not in response.text

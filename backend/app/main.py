@@ -12,6 +12,7 @@ from .rag import answer
 from .orchestration import run_rag_workflow
 from .security import current_principal, demo_auth_enabled, issue_token
 from .agent_tools import ApprovalDecision, ToolRequest, tool_service
+from .telemetry import log_request, metrics
 
 app = FastAPI(title="Customer Support Knowledge Assistant API", version="0.3.0",
               description="Synthetic-data demo API with optional PostgreSQL/pgvector knowledge persistence.")
@@ -21,6 +22,30 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
 tickets: dict[str, dict] = {}
 idempotency: dict[str, str] = {}
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+@app.middleware("http")
+async def observe_http_requests(request, call_next):
+    import re
+    import time
+    from uuid import uuid4
+
+    supplied = request.headers.get("X-Request-ID", "")
+    request_id = supplied if re.fullmatch(r"[A-Za-z0-9._-]{1,64}", supplied) else str(uuid4())
+    started = time.perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        response.headers["X-Request-ID"] = request_id
+        return response
+    finally:
+        duration = time.perf_counter() - started
+        route_obj = request.scope.get("route")
+        route = getattr(route_obj, "path", "/unmatched")
+        if not isinstance(route, str) or len(route) > 120:
+            route = "/unmatched"
+        metrics.observe_http(request.method, route, status_code, duration)
+        log_request(request_id, request.method, route, status_code, duration)
 
 
 class LoginRequest(BaseModel):
@@ -261,3 +286,10 @@ def list_agent_tool_audit(principal: dict = Depends(current_principal)):
     if principal.get("role") != "tenant_admin":
         raise HTTPException(status_code=403, detail="Tool audit is restricted to tenant administrators")
     return {"events": tool_service.repository.audit_list(principal["tenant_id"])}
+
+@app.get("/ops/metrics")
+def operational_metrics(principal: dict = Depends(current_principal)):
+    from fastapi.responses import PlainTextResponse
+    if principal.get("role") != "tenant_admin":
+        raise HTTPException(status_code=403, detail="Operational metrics are restricted to tenant administrators")
+    return PlainTextResponse(metrics.render_prometheus(), media_type="text/plain; version=0.0.4")

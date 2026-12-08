@@ -78,7 +78,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 ## Phase 7 — Evaluation, observability and governance
 - [x] Build and version 125 synthetic evaluation cases and a 10-document fictional corpus.
 - [ ] Extend beyond the lexical retrieval baseline to answer, grounding, workflow and security benchmarks.
-- [ ] Add traces, latency, token and cost reporting with redaction.
+- [x] Add request correlation IDs, structured redacted request logs, process-local HTTP metrics, RAG outcome counters, and configured LLM token/cost metrics (cost rates default to zero until configured).
 - [ ] Add CI quality/security gates.
 - [ ] Publish measured results with model/dataset/configuration metadata.
 

@@ -9,6 +9,7 @@ from langgraph.graph import END, START, StateGraph
 from .knowledge.pipeline import knowledge_pipeline
 from .knowledge.evaluation import evaluate_claim_support
 from .rag import answer as legacy_answer
+from .telemetry import metrics, record_llm_result
 
 
 INJECTION_PATTERNS = (
@@ -97,8 +98,11 @@ def _generate_grounded(question: str, hits: list[dict[str, Any]]) -> dict[str, A
         }, ensure_ascii=False)
         for hit in hits[:5]
     )
-    response = httpx.post(
-        f"{base_url}/chat/completions",
+    import time
+    provider_started = time.perf_counter()
+    try:
+        response = httpx.post(
+            f"{base_url}/chat/completions",
         headers={"Authorization": f"Bearer {os.getenv('OPENAI_API_KEY')}"},
         json={
             "model": model,
@@ -118,10 +122,16 @@ def _generate_grounded(question: str, hits: list[dict[str, Any]]) -> dict[str, A
                 )},
             ],
         },
-        timeout=httpx.Timeout(20.0, connect=5.0),
-    )
-    response.raise_for_status()
-    raw = response.json()["choices"][0]["message"]["content"]
+            timeout=httpx.Timeout(20.0, connect=5.0),
+        )
+        response.raise_for_status()
+    except Exception:
+        record_llm_result(model, "error", time.perf_counter() - provider_started)
+        raise
+    response_payload = response.json()
+    record_llm_result(model, "success", time.perf_counter() - provider_started,
+                      response_payload.get("usage") if isinstance(response_payload, dict) else None)
+    raw = response_payload["choices"][0]["message"]["content"]
     parsed = json.loads(raw)
     answer_text = parsed.get("answer")
     source_ids = parsed.get("source_chunk_ids")
@@ -168,11 +178,13 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
                 state["tenant_id"], state["question"], limit=12,
                 role_code=state.get("role_code", "support_agent"),
             )
+            metrics.observe_workflow("retrieval", "success")
             return {
                 "hits": hits, "retrieval_attempts": attempts,
                 "retrieval_error": None, "retrieval_retryable": False,
             }
         except Exception as exc:
+            metrics.observe_workflow("retrieval", "error")
             return {
                 "retrieval_attempts": attempts,
                 "retrieval_error": type(exc).__name__,
@@ -361,4 +373,9 @@ def run_rag_workflow(question: str, tenant_id: str, role_code: str = "support_ag
         "retrieval_attempts": 0,
         "hits": [],
     })
-    return state["result"]
+    final_result = state["result"]
+    metrics.observe_workflow(
+        str(final_result.get("workflow") or "unknown"),
+        "abstained" if final_result.get("abstained") else "answered",
+    )
+    return final_result

@@ -65,3 +65,8 @@ Any critical tenant-isolation or unauthorized-action failure blocks release rega
 ## Telemetry fields
 
 Correlation ID; pseudonymous tenant reference; role/request class; workflow state and outcome; retrieved document/chunk IDs and scores; model/embedding/prompt versions; tool name and status; tokens, estimated cost, latency, and error category. Do not log access tokens, secrets, payment data, or unnecessary raw customer content.
+
+
+## Implemented telemetry baseline
+
+The API emits a validated `X-Request-ID` (or generates one), structured request logs using route templates rather than raw URL paths, and process-local Prometheus text metrics. The authenticated `GET /ops/metrics` endpoint is restricted to tenant administrators. LLM provider usage is captured when the provider returns token usage fields; estimated USD cost is computed only when input/output per-1K rates are configured. Metrics are process-local and reset on restart; they are not a durable multi-replica monitoring backend.
