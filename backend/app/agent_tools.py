@@ -43,18 +43,29 @@ class CustomerAdapter:
         if base:
             token=os.getenv("CUSTOMER_API_TOKEN","")
             if not token:raise RuntimeError("Customer API credential is missing")
-            try:
-                r=httpx.get(f"{base}/v1/customers/{quote(cid,safe='')}",
-                    headers={"Authorization":f"Bearer {token}","X-Tenant-ID":p["tenant_id"]},
-                    timeout=httpx.Timeout(3,connect=1))
-                if r.status_code==404:return None
-                r.raise_for_status();d=r.json()
-            except (httpx.HTTPError,ValueError) as e:raise RuntimeError("Customer API unavailable") from e
-            if not isinstance(d,dict):raise RuntimeError("Invalid customer API response")
-            return {"customer_id":str(d.get("customer_id") or cid),
-                    "name":d.get("name") if isinstance(d.get("name"),str) else None,
-                    "plan":d.get("plan") if isinstance(d.get("plan"),str) else None,
-                    "billing_period_end":d.get("billing_period_end") if isinstance(d.get("billing_period_end"),str) else None}
+            url=f"{base}/v1/customers/{quote(cid,safe='')}"
+            headers={"Authorization":f"Bearer {token}","X-Tenant-ID":p["tenant_id"]}
+            for attempt in range(2):
+                try:
+                    r=httpx.get(url,headers=headers,timeout=httpx.Timeout(3,connect=1))
+                    if r.status_code==404:return None
+                    r.raise_for_status()
+                    d=r.json()
+                    if not isinstance(d,dict):raise RuntimeError("Invalid customer API response")
+                    return {"customer_id":str(d.get("customer_id") or cid),
+                            "name":d.get("name") if isinstance(d.get("name"),str) else None,
+                            "plan":d.get("plan") if isinstance(d.get("plan"),str) else None,
+                            "billing_period_end":d.get("billing_period_end")
+                            if isinstance(d.get("billing_period_end"),str) else None}
+                except (httpx.TimeoutException,httpx.ConnectError) as exc:
+                    if attempt:raise RuntimeError("Customer API temporarily unavailable") from exc
+                except httpx.HTTPStatusError as exc:
+                    status=exc.response.status_code
+                    if attempt or (status!=429 and status<500):
+                        raise RuntimeError("Customer API request failed") from exc
+                except ValueError as exc:
+                    raise RuntimeError("Customer API returned invalid JSON") from exc
+            raise RuntimeError("Customer API temporarily unavailable")
         from .database import engine,tenant_transaction
         if engine is not None:
             from sqlalchemy import text

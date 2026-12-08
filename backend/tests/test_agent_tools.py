@@ -63,3 +63,45 @@ def test_ticket_idempotency_tenant_scoped(svc):
  a=svc.ticketing.create(agent(),p,"same-key");b=svc.ticketing.create(agent(),p,"same-key")
  c=svc.ticketing.create(agent(tenant="bluepeak"),p,"same-key")
  assert a["id"]==b["id"] and a["id"]!=c["id"]
+
+
+def test_customer_adapter_retries_transient_read_only_failures(monkeypatch):
+    import httpx
+    from app.agent_tools import CustomerAdapter
+
+    calls = {"count": 0}
+
+    def fake_get(url, headers, timeout):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            request = httpx.Request("GET", url)
+            response = httpx.Response(503, request=request)
+            raise httpx.HTTPStatusError("temporary", request=request, response=response)
+        return httpx.Response(200, request=httpx.Request("GET", url),
+                              json={"customer_id": "customer-maya", "name": "Maya",
+                                    "plan": "Growth", "extra_sensitive_field": "do-not-return"})
+
+    monkeypatch.setenv("CUSTOMER_API_BASE_URL", "https://customers.example.test")
+    monkeypatch.setenv("CUSTOMER_API_TOKEN", "test-token")
+    monkeypatch.setattr("app.agent_tools.httpx.get", fake_get)
+    result = CustomerAdapter().lookup(agent(), "customer-maya")
+    assert calls["count"] == 2
+    assert result == {"customer_id": "customer-maya", "name": "Maya",
+                      "plan": "Growth", "billing_period_end": None}
+
+
+def test_customer_adapter_does_not_retry_not_found(monkeypatch):
+    import httpx
+    from app.agent_tools import CustomerAdapter
+
+    calls = {"count": 0}
+
+    def fake_get(url, headers, timeout):
+        calls["count"] += 1
+        return httpx.Response(404, request=httpx.Request("GET", url))
+
+    monkeypatch.setenv("CUSTOMER_API_BASE_URL", "https://customers.example.test")
+    monkeypatch.setenv("CUSTOMER_API_TOKEN", "test-token")
+    monkeypatch.setattr("app.agent_tools.httpx.get", fake_get)
+    assert CustomerAdapter().lookup(agent(), "missing-customer") is None
+    assert calls["count"] == 1
