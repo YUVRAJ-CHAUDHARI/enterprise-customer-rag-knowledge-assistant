@@ -1,0 +1,30 @@
+import { chromium } from "playwright";
+
+const browser = await chromium.launch({ headless: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await page.goto("http://localhost:5173", { waitUntil: "networkidle" });
+  await page.getByLabel("Email address").fill("agent@northstar.demo");
+  await page.getByLabel("Password").fill("northstar-demo");
+  await page.getByRole("button", { name: "Open support workspace" }).click();
+  await page.getByRole("heading", { name: "Overview" }).waitFor({ timeout: 15000 });
+
+  await page.getByRole("button", { name: "Conversations" }).click();
+  await page.getByLabel("Follow-up question").fill("How do I enable SSO for my workspace?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByText("SOURCE EVIDENCE").waitFor({ timeout: 20000 });
+
+  await page.getByRole("button", { name: "Knowledge base" }).click();
+  await page.getByRole("heading", { name: "Knowledge management" }).waitFor();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileNavigation = page.getByRole("button", { name: "Conversations" });
+  if (await mobileNavigation.count() !== 1) {
+    throw new Error("Mobile navigation must retain accessible names.");
+  }
+  await mobileNavigation.click();
+  await page.getByRole("heading", { name: "Support conversation" }).waitFor();
+  console.log("Chromium workspace smoke test passed: login, chat citations, knowledge view, mobile navigation.");
+} finally {
+  await browser.close();
+}

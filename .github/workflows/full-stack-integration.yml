@@ -40,6 +40,10 @@ jobs:
         run: |
           TOKEN=$(curl --fail -s http://localhost:8000/auth/demo-login -H 'Content-Type: application/json' -d '{"email":"agent@northstar.demo","password":"northstar-demo"}' | python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
           curl --fail -s http://localhost:8000/chat -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"question":"How do I enable SSO?"}' | python -c 'import json,sys; d=json.load(sys.stdin); assert d["citations"] and not d["abstained"]; print("API smoke test passed")'
+      - name: Install browser smoke-test dependency
+        run: cd frontend && npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Verify enterprise workspace in Chromium
+        run: cd frontend && node e2e/smoke.mjs
       - name: Stop stack
         if: always()
         run: docker compose down -v

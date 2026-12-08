@@ -137,7 +137,7 @@ export default function App(){
 
   const pending=approvals.filter(item=>item.status==="pending").length;
   const openTickets=tickets.filter(item=>item.status==="open").length;
-  const nav=(key:Page,icon:React.ReactNode)=><button className={"nav-item-v2 "+(page===key?"active":"")} onClick={()=>setPage(key)} aria-current={page===key?"page":undefined}>{icon}<span>{pageLabels[key]}</span><ChevronRight size={14}/></button>;
+  const nav=(key:Page,icon:React.ReactNode)=><button className={"nav-item-v2 "+(page===key?"active":"")} aria-label={pageLabels[key]} onClick={()=>setPage(key)} aria-current={page===key?"page":undefined}>{icon}<span>{pageLabels[key]}</span><ChevronRight size={14}/></button>;
 
   return <div className="shell-v2">
     <aside className="rail-v2">
