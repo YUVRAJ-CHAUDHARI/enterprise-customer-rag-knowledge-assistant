@@ -123,3 +123,23 @@ def test_customer_chat_cannot_retrieve_support_only_knowledge():
     assert response.json()["abstained"] is True
     assert response.json()["citations"] == []
     assert response.json()["reason"] == "insufficient_evidence"
+
+
+
+def test_demo_login_disabled_by_partial_oidc_configuration(monkeypatch):
+    monkeypatch.setenv("OIDC_AUDIENCE", "partial")
+    response = client.post("/auth/demo-login", json={
+        "email": "agent@northstar.demo", "password": "northstar-demo"
+    })
+    assert response.status_code == 404
+
+
+def test_demo_login_disabled_outside_development(monkeypatch):
+    from app.security import settings
+    monkeypatch.setattr(settings, "app_env", "production")
+    for key in ("OIDC_ISSUER", "OIDC_AUDIENCE", "OIDC_JWKS_URI", "OIDC_PROVIDER_ID"):
+        monkeypatch.delenv(key, raising=False)
+    response = client.post("/auth/demo-login", json={
+        "email": "agent@northstar.demo", "password": "northstar-demo"
+    })
+    assert response.status_code == 404

@@ -28,7 +28,7 @@ jobs:
         run: pip install -e ".[dev]"
       - name: Compile Python modules
         run: python -m compileall -q app tests
-      - name: Run API tests
+      - name: Run API, OIDC and authorization tests
         run: pytest -q
       - name: Run synthetic retrieval benchmark
         run: python eval/run_retrieval_benchmark.py

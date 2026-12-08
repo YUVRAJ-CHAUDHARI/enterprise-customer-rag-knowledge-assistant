@@ -37,7 +37,7 @@ services:
   api:
     build: ./backend
     environment:
-      APP_ENV: development
+      APP_ENV: ${APP_ENV:-development}
       JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-before-use}
       DATABASE_URL: postgresql+psycopg://app_runtime:${APP_DB_PASSWORD:-local-runtime-only-change-me}@db:5432/support_assistant
       OIDC_ISSUER: ${OIDC_ISSUER:-}
@@ -130,3 +130,17 @@ services:
 volumes:
   postgres_data:
   clamav_db:
+
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    profiles: ["identity"]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local-keycloak-admin-change-me}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./identity/keycloak/realm-customer-rag.json:/opt/keycloak/data/import/realm-customer-rag.json:ro
+    restart: unless-stopped

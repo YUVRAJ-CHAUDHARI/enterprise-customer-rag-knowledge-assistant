@@ -10,7 +10,7 @@ from .knowledge.pipeline import knowledge_pipeline
 from .knowledge.async_upload import queue_upload
 from .rag import answer
 from .orchestration import run_rag_workflow
-from .security import current_principal, issue_token
+from .security import current_principal, demo_auth_enabled, issue_token
 
 app = FastAPI(title="Customer Support Knowledge Assistant API", version="0.3.0",
               description="Synthetic-data demo API with optional PostgreSQL/pgvector knowledge persistence.")
@@ -51,8 +51,8 @@ def health():
 
 @app.post("/auth/demo-login")
 def demo_login(payload: LoginRequest):
-    if os.getenv("OIDC_ISSUER"):
-        raise HTTPException(status_code=404, detail="Demo login is disabled when OIDC is configured")
+    if not demo_auth_enabled():
+        raise HTTPException(status_code=404, detail="Demo login is disabled outside local development/test mode or when OIDC is configured")
     user = USERS.get(payload.email.lower())
     if not user or user["password"] != payload.password:
         raise HTTPException(status_code=401, detail="Invalid demo credentials")
@@ -158,11 +158,37 @@ def chat(payload: ChatRequest, principal: dict = Depends(current_principal)):
 
 @app.get("/customers/{customer_id}")
 def customer_context(customer_id: str, principal: dict = Depends(current_principal)):
+    if principal["role"] == "customer":
+        allowed = principal.get("customer_ids")
+        if allowed is None:
+            allowed = [principal.get("customer_id")]
+        if customer_id not in allowed:
+            raise HTTPException(status_code=403, detail="Customer access denied")
+
+    if principal.get("identity_provider"):
+        from sqlalchemy import text
+        from sqlalchemy.exc import SQLAlchemyError
+        from .database import engine, tenant_transaction
+
+        if engine is None:
+            raise HTTPException(status_code=503, detail="Customer database is unavailable")
+        try:
+            with tenant_transaction(principal["tenant_id"], engine) as connection:
+                customer = connection.execute(
+                    text("""SELECT external_ref, full_name FROM customers
+                             WHERE tenant_id=:tenant_id AND external_ref=:customer_id
+                               AND status='active'"""),
+                    {"tenant_id": principal["tenant_id"], "customer_id": customer_id},
+                ).mappings().first()
+        except SQLAlchemyError as exc:
+            raise HTTPException(status_code=503, detail="Customer lookup failed") from exc
+        if not customer:
+            raise HTTPException(status_code=404, detail="Customer not found")
+        return {"customer_id": customer["external_ref"], "name": customer["full_name"]}
+
     customer = CUSTOMERS.get(customer_id)
     if not customer or customer["tenant_id"] != principal["tenant_id"]:
         raise HTTPException(status_code=404, detail="Customer not found")
-    if principal["role"] == "customer" and principal.get("customer_id") != customer_id:
-        raise HTTPException(status_code=403, detail="Customer access denied")
     return {"customer_id": customer_id, **customer}
 
 

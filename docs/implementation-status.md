@@ -12,7 +12,11 @@ This page reports the implementation on `feat/complete-mvp-foundation`. Code pre
 - S3-compatible original-file storage with server-side encryption requests (AES-256 default; KMS when configured).
 - Asynchronous ingestion queue and worker, ClamAV INSTREAM malware scanning, retry limits and stale-worker lease recovery.
 - OCR fallback for scanned pages in PDF documents using Tesseract and Poppler.
-- OIDC JWT validation and database-backed tenant membership resolution when OIDC is configured.
+- OIDC JWT validation with RS256/ES256 allow-list, JWKS signature, issuer/audience/expiry/subject checks and database-backed active membership resolution.
+- Fail-closed auth configuration: any partial OIDC setup disables demo auth; demo login is limited to development/test.
+- Database-backed customer resource resolver and tenant-scoped customer lookup for OIDC principals.
+- Local Keycloak realm, synthetic subject/membership fixtures and provider setup guide.
+- OIDC cryptographic, role mapping, membership-negative and customer-resource tests added; execution on this revision pending.
 - Soft-delete lifecycle with a configurable-in-code 30-day grace period and a physical database/object-store purge worker.
 - Bounded LangGraph RAG workflow with query intent routing, transient-only retrieval retry, grounded answer adapter, explicit model abstention and exact chunk citation provenance checks.
 - Versioned 125-case synthetic SaaS retrieval dataset, 10-document fictional corpus, reproducible lexical-baseline benchmark runner, and Recall@k/MRR@k/nDCG@k regression tests.
@@ -68,3 +72,10 @@ pytest -q database/tests
 - BluePeak agent: `agent@bluepeak.demo` / `bluepeak-demo`
 
 These are public synthetic demo credentials. Never reuse them outside the demo.
+
+
+## Phase 5 identity verification
+
+A provider-neutral OIDC verifier, local Keycloak realm, matching synthetic database fixtures, customer-resource resolver and automated tests are included. See `identity/keycloak/README.md`.
+
+Live Keycloak execution, PostgreSQL identity test results for this revision and hosted-provider lifecycle automation are not yet verified. Do not close Phase 5 until those checks pass and evidence is recorded.

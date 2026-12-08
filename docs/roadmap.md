@@ -48,11 +48,15 @@ Build a credible showcase in verified increments. **Documented** means the desig
 **Exit:** Workflow regression tests pass; configured service integration and measured benchmark gates are published.
 
 ## Phase 5 — Customer identity and authorization
-- [x] OIDC JWT validation and database-backed membership lookup foundations.
-- [ ] Validate a real identity-provider integration and lifecycle operations.
-- [ ] Complete customer-specific membership and resource authorization tests.
+- [x] OIDC JWT validation, issuer/audience/JWKS checks and database-backed active membership lookup.
+- [x] Fail-closed configuration; demo login restricted to local development/test.
+- [x] Database-backed customer-resource resolver and tenant-scoped customer lookup.
+- [x] Cryptographic, role-resolution, membership-negative and resource-authorization tests added.
+- [x] Reproducible local Keycloak realm and synthetic membership fixtures added.
+- [ ] Run PostgreSQL identity lifecycle tests and verify CI on this revision.
+- [ ] Run live Keycloak smoke test, including membership revocation with an otherwise-valid token.
 
-**Exit:** Real provider-backed identity and authorization behavior is reproducible and audited.
+**Exit:** Provider-backed identity and authorization behavior is reproducible and audited. Implementation assets exist; runtime validation remains open until CI and the live Keycloak smoke test pass.
 
 ## Phase 6 — Agentic AI and tool integrations
 - [ ] Implement bounded customer API adapter with field minimization.
