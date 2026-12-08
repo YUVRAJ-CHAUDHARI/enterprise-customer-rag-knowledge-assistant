@@ -5,7 +5,7 @@
 This repository supports two local modes:
 
 - **Development:** `docker compose up --build`; exposes the API and Vite development server for local iteration.
-- **Hardened local profile:** `docker compose -f docker-compose.yml -f docker-compose.hardened.yml up --build -d`; serves a production frontend build through Caddy on `https://localhost:8443`, removes direct host-published database/API/frontend ports, and applies additional container restrictions.
+- **Hardened local profile:** `docker compose --profile identity -f docker-compose.yml -f docker-compose.hardened.yml up --build -d`; serves a production frontend build through Caddy on `https://localhost:8443`, removes direct host-published database/API/frontend ports, and applies additional container restrictions.
 
 The hardened profile is still a single-host demonstration. It does not provide high availability, durable multi-host metrics, managed secrets/KMS, public DNS, trusted public TLS, tested production identity lifecycle, or production-grade backup storage.
 
@@ -18,7 +18,7 @@ The hardened profile is still a single-host demonstration. It does not provide h
    docker compose up --build -d
    docker compose ps
    ```
-4. For the hardened local transport profile:
+4. For the hardened local transport profile, configure the required OIDC and strong secret values in .env first (see Optional local browser SSO), then start Keycloak with the identity profile:
    ```bash
    docker compose -f docker-compose.yml -f docker-compose.hardened.yml config -q
    docker compose -f docker-compose.yml -f docker-compose.hardened.yml up --build -d
