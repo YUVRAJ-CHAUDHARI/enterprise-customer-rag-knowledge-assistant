@@ -80,8 +80,8 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Extend evaluation beyond retrieval with a versioned deterministic answer-grounding benchmark; retain citation, abstention, workflow, agent-tool and security regression tests. Semantic entailment and human-reviewed faithfulness remain pending.
 - [x] Add request correlation IDs, structured redacted request logs, process-local HTTP latency/request metrics, RAG outcome counters, and configurable LLM token/cost metrics (cost rates default to zero until configured).
 - [ ] Add distributed tracing, durable multi-instance metrics storage, dashboards and alert delivery.
-- [ ] Add CI quality/security gates.
-- [ ] Publish measured results with model/dataset/configuration metadata.
+- [x] Add CI quality/security gates for backend, PostgreSQL/RLS, OIDC, frontend build, retrieval benchmark, answer-grounding benchmark and security regression tests.
+- [x] Publish synthetic benchmark results with dataset/evaluator/environment metadata and explicit limitations.
 
 **Exit:** A reviewer can reproduce tests and inspect operational evidence.
 
