@@ -98,6 +98,7 @@ def demo_login(payload: LoginRequest):
     if not user or user["password"] != payload.password:
         raise HTTPException(status_code=401, detail="Invalid demo credentials")
     claims = {k: v for k, v in user.items() if k != "password"}
+    claims["email"] = payload.email.lower()
     return {"access_token": issue_token(claims), "token_type": "bearer",
             "profile": {"email": payload.email.lower(), "role": user["role"],
                         "tenant_id": user["tenant_id"]}}
