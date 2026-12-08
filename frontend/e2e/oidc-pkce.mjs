@@ -6,7 +6,7 @@ try{
   await page.goto("http://localhost:5173",{waitUntil:"networkidle"});
   await page.getByRole("button",{name:"Continue with single sign-on"}).click();
   await page.getByLabel(/username or email/i).fill("agent@northstar.demo");
-  await page.getByLabel("Password").fill("northstar-demo");
+  await page.locator("#password").fill("northstar-demo");
   await page.getByRole("button",{name:/sign in/i}).click();
   await page.getByRole("heading",{name:"Overview"}).waitFor({timeout:30000});
   await page.getByText("agent@northstar.demo",{exact:true}).waitFor({timeout:10000});
