@@ -63,12 +63,17 @@ Build a credible showcase in verified increments. **Documented** means the desig
 **Exit:** Provider-backed identity and authorization behavior is reproducible and audited. Local Keycloak + PostgreSQL integration is validated in CI. Hosted identity-provider provisioning/deprovisioning automation and production IdP operations remain deployment/integration work.
 
 ## Phase 6 — Agentic AI and tool integrations
-- [ ] Implement bounded customer API adapter with field minimization.
-- [ ] Implement ticketing adapter with validation, idempotency and audit.
-- [ ] Add tool allow-list, schema validation, approval gates and timeout/retry policies.
-- [ ] Add tool authorization and negative tests.
+- [x] Bounded customer lookup adapter with strict field projection and tenant scoping.
+- [x] Ticketing adapter using existing support_tickets storage or configured downstream API.
+- [x] Role-scoped tool allow-list and strict Pydantic input schemas; unknown tools and extra fields rejected.
+- [x] Tenant-scoped idempotency for write requests; no blind retries of remote writes.
+- [x] Independent tenant-admin approval, self-approval denial, expiry and single-use execution.
+- [x] PostgreSQL approval state and redacted audit trail protected by forced tenant RLS; memory mode only for local demo/test.
+- [x] Authenticated catalog, execution, approval queue, decision and tenant-admin audit endpoints.
+- [x] Unit, API and database RLS/idempotency tests added.
+- [ ] External provider configuration and full CI validation on this branch.
 
-**Exit:** Agent actions are narrow, authorized, auditable and safe to retry.
+**Exit:** Agent actions are narrow, authorized, auditable and safe to retry. External provider behavior remains environment-dependent.
 
 ## Phase 7 — Evaluation, observability and governance
 - [x] Build and version 125 synthetic evaluation cases and a 10-document fictional corpus.

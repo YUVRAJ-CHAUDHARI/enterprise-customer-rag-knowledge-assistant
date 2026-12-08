@@ -11,6 +11,7 @@ from .knowledge.async_upload import queue_upload
 from .rag import answer
 from .orchestration import run_rag_workflow
 from .security import current_principal, demo_auth_enabled, issue_token
+from .agent_tools import ApprovalDecision, ToolRequest, tool_service
 
 app = FastAPI(title="Customer Support Knowledge Assistant API", version="0.3.0",
               description="Synthetic-data demo API with optional PostgreSQL/pgvector knowledge persistence.")
@@ -208,3 +209,55 @@ def create_ticket(payload: TicketRequest, principal: dict = Depends(current_prin
     tickets[ticket_id] = ticket
     idempotency[scoped_key] = ticket_id
     return {"ticket": ticket, "duplicate": False}
+
+
+@app.get("/agent/tools")
+def list_agent_tools(principal: dict = Depends(current_principal)):
+    return {"tools": tool_service.catalog(principal)}
+
+
+@app.post("/agent/tools/execute")
+def execute_agent_tool(payload: ToolRequest, principal: dict = Depends(current_principal),
+                       idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")):
+    from fastapi.responses import JSONResponse
+    if idempotency_key:
+        payload = payload.model_copy(update={"idempotency_key": idempotency_key})
+    try:
+        result = tool_service.execute(principal, payload)
+        return JSONResponse(status_code=202 if result.get("status") == "pending" else 200,
+                            content=result)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="Agent tool is temporarily unavailable") from exc
+
+
+@app.get("/agent/approvals")
+def list_agent_approvals(principal: dict = Depends(current_principal)):
+    if principal.get("role") not in {"tenant_admin", "support_agent"}:
+        raise HTTPException(status_code=403, detail="Approval queue is restricted to support staff")
+    return {"approvals": tool_service.repository.list(principal["tenant_id"])}
+
+
+@app.post("/agent/approvals/{approval_id}/decision")
+def decide_agent_approval(approval_id: str, payload: ApprovalDecision,
+                          principal: dict = Depends(current_principal)):
+    try:
+        return tool_service.decide(principal, approval_id, payload.decision)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.get("/agent/audit")
+def list_agent_tool_audit(principal: dict = Depends(current_principal)):
+    if principal.get("role") != "tenant_admin":
+        raise HTTPException(status_code=403, detail="Tool audit is restricted to tenant administrators")
+    return {"events": tool_service.repository.audit_list(principal["tenant_id"])}

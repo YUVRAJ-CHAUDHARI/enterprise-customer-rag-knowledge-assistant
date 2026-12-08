@@ -1,0 +1,62 @@
+from datetime import datetime,timedelta,timezone
+import pytest
+from app.agent_tools import AgentToolService,ToolRequest
+
+class Customers:
+ def lookup(self,p,c):
+  if p["tenant_id"]=="northstar" and c=="customer-maya":return {"customer_id":c,"name":"Maya","plan":"Growth","billing_period_end":"2027-01-01"}
+  return None
+class Tickets:
+ def __init__(self):self.calls=[]
+ def create(self,p,data,key):
+  self.calls.append((p["tenant_id"],key))
+  return {"id":"TCK-1","status":"open","subject":data["subject"]}
+@pytest.fixture
+def svc(monkeypatch):
+ s=AgentToolService();monkeypatch.setattr(s.repository,"engine",lambda:None);s.customer=Customers();s.ticketing=Tickets();return s
+def agent(sub="agent-1",tenant="northstar"):return {"sub":sub,"tenant_id":tenant,"role":"support_agent"}
+def admin(sub="admin-1",tenant="northstar"):return {"sub":sub,"tenant_id":tenant,"role":"tenant_admin"}
+def customer():return {"sub":"maya","tenant_id":"northstar","role":"customer","customer_ids":["customer-maya"]}
+def req(key="phase6-idempotency-key",**over):
+ d={"customer_id":"customer-maya","subject":"SSO outage","description":"Users cannot sign in to workspace.","priority":"high"};d.update(over)
+ return ToolRequest(tool_name="ticket.create",arguments=d,idempotency_key=key)
+def test_allowlist_and_role_scoping(svc):
+ assert [x["name"] for x in svc.catalog(customer())]==["customer.lookup"]
+ assert {x["name"] for x in svc.catalog(agent())}=={"customer.lookup","ticket.create"}
+ assert svc.catalog({"role":"other"})==[]
+def test_customer_lookup_is_minimized_and_link_scoped(svc):
+ r=svc.execute(customer(),ToolRequest(tool_name="customer.lookup",arguments={"customer_id":"customer-maya"}))
+ assert set(r["result"])=={"customer_id","name","plan","billing_period_end"}
+ with pytest.raises(PermissionError):svc.execute(customer(),ToolRequest(tool_name="customer.lookup",arguments={"customer_id":"customer-arjun"}))
+def test_unknown_tool_and_extra_fields_rejected(svc):
+ with pytest.raises(LookupError):svc.execute(agent(),ToolRequest(tool_name="sql.execute",arguments={"sql":"drop"}))
+ with pytest.raises(ValueError):svc.execute(agent(),ToolRequest(tool_name="customer.lookup",arguments={"customer_id":"customer-maya","secrets":True}))
+def test_independent_approval_required(svc):
+ p=svc.execute(agent(),req());assert p["status"]=="pending" and not svc.ticketing.calls
+ with pytest.raises(PermissionError):svc.decide(admin(sub="agent-1"),p["approval"]["id"],"approve")
+ assert svc.decide(admin(),p["approval"]["id"],"approve")["status"]=="succeeded"
+ assert len(svc.ticketing.calls)==1
+def test_idempotency_and_single_use(svc):
+ a=svc.execute(agent(),req());b=svc.execute(agent(),req())
+ assert a["approval"]["id"]==b["approval"]["id"] and b["duplicate"]
+ svc.decide(admin(),a["approval"]["id"],"approve")
+ with pytest.raises(RuntimeError):svc.decide(admin(sub="admin-2"),a["approval"]["id"],"approve")
+ assert len(svc.ticketing.calls)==1
+def test_reject_does_not_execute(svc):
+ p=svc.execute(agent(),req());assert svc.decide(admin(),p["approval"]["id"],"reject")["status"]=="rejected"
+ assert not svc.ticketing.calls
+def test_tenant_scope_and_expiry(svc):
+ p=svc.execute(agent(),req())
+ with pytest.raises(LookupError):svc.decide(admin(tenant="bluepeak"),p["approval"]["id"],"approve")
+ svc.repository.rows[p["approval"]["id"]]["expires_at"]=(datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat()
+ with pytest.raises(RuntimeError):svc.decide(admin(),p["approval"]["id"],"approve")
+ assert not svc.ticketing.calls
+def test_redaction(svc):
+ p=svc.execute(agent(),req(description="Email maya@example.com or call +1 415 555 0134 please."))
+ d=p["approval"]["input_redacted"]["description"]
+ assert "maya@example.com" not in d and "[redacted-email]" in d and "[redacted-phone]" in d
+def test_ticket_idempotency_tenant_scoped(svc):
+ p={"customer_id":"customer-maya","subject":"SSO"}
+ a=svc.ticketing.create(agent(),p,"same-key");b=svc.ticketing.create(agent(),p,"same-key")
+ c=svc.ticketing.create(agent(tenant="bluepeak"),p,"same-key")
+ assert a["id"]==b["id"] and a["id"]!=c["id"]

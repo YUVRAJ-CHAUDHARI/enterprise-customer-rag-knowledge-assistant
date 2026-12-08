@@ -5,6 +5,7 @@ TENANTS = {
 }
 USERS = {
     "agent@northstar.demo": {"password":"northstar-demo", "sub":"agent-1", "tenant_id":TENANTS["northstar"], "role":"support_agent"},
+    "admin@northstar.demo": {"password":"northstar-admin", "sub":"admin-1", "tenant_id":TENANTS["northstar"], "role":"tenant_admin"},
     "maya@northstar.demo": {"password":"maya-demo", "sub":"maya-1", "tenant_id":TENANTS["northstar"], "role":"customer", "customer_id":"customer-maya"},
     "agent@bluepeak.demo": {"password":"bluepeak-demo", "sub":"agent-2", "tenant_id":TENANTS["bluepeak"], "role":"support_agent"}
 }
