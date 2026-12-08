@@ -13,7 +13,7 @@
 **Status:** In Development — PostgreSQL-backed knowledge pipeline and synthetic full-stack demo; external infrastructure and production validation remain open  
 **Project format:** Independent portfolio project · Synthetic data only
 
-[Architecture](docs/architecture.md) · [Showcase overview](docs/showcase-overview.md) · [Demo scenarios](docs/demo-scenarios.md) · [Requirements](docs/requirements.md) · [Database design](docs/database-design.md) · [Threat model](docs/threat-model.md) · [Evaluation plan](docs/evaluation-plan.md) · [Benchmark results](docs/benchmark-results.md) · [Roadmap](docs/roadmap.md)
+[Architecture](docs/architecture.md) · [Showcase overview](docs/showcase-overview.md) · [Demo scenarios](docs/demo-scenarios.md) · [Requirements](docs/requirements.md) · [Database design](docs/database-design.md) · [Threat model](docs/threat-model.md) · [Evaluation plan](docs/evaluation-plan.md) · [Benchmark results](docs/benchmark-results.md) · [Observability setup](docs/observability-deployment.md) · [Roadmap](docs/roadmap.md)
 
 ---
 

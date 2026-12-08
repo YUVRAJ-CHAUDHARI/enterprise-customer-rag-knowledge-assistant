@@ -3,7 +3,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml .
-RUN pip install --no-cache-dir ".[ocr]"
+RUN pip install --no-cache-dir ".[ocr,observability]"
 COPY app ./app
 COPY eval ./eval
 EXPOSE 8000

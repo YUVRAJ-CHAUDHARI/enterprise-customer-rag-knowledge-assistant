@@ -79,7 +79,9 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Build and version 125 synthetic evaluation cases and a 10-document fictional corpus.
 - [x] Extend evaluation beyond retrieval with a versioned deterministic answer-grounding benchmark; retain citation, abstention, workflow, agent-tool and security regression tests. Semantic entailment and human-reviewed faithfulness remain pending.
 - [x] Add request correlation IDs, structured redacted request logs, process-local HTTP latency/request metrics, RAG outcome counters, and configurable LLM token/cost metrics (cost rates default to zero until configured).
-- [ ] Add distributed tracing, durable multi-instance metrics storage, dashboards and alert delivery.
+- [x] Add optional OpenTelemetry spans for HTTP requests, RAG workflows and retrieval, exported through OTLP/HTTP when configured.
+- [x] Add tenant-admin operational dashboard cards for HTTP requests, average latency, LLM tokens and estimated cost.
+- [ ] Add durable multi-instance metrics storage and alert delivery.
 - [x] Add CI quality/security gates for backend, PostgreSQL/RLS, OIDC, frontend build, retrieval benchmark, answer-grounding benchmark and security regression tests.
 - [x] Publish synthetic benchmark results with dataset/evaluator/environment metadata and explicit limitations.
 
