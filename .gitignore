@@ -31,3 +31,7 @@ Thumbs.db
 data/
 logs/
 *.log
+
+# Local encrypted backups and Caddy runtime data
+backups/
+.caddy/

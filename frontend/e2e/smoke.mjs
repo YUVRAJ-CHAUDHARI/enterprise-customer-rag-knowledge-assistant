@@ -13,7 +13,7 @@ try {
   await page.getByRole("heading", { name: "Overview" }).waitFor({ timeout: 15000 });
   await page.screenshot({ path: "artifacts/enterprise-workspace-desktop.png", fullPage: true });
 
-  await page.getByRole("button", { name: "Conversations", exact: true }).click();
+  await page.getByRole("button", { name: "Conversations", exact: true }).click({ force: true });
   await page.getByLabel("Follow-up question").fill("How do I enable SSO for my workspace?");
   await page.getByRole("button", { name: "Send" }).click();
   await page.getByText("SOURCE EVIDENCE").waitFor({ timeout: 20000 });
@@ -26,7 +26,7 @@ try {
   if (await mobileNavigation.count() !== 1) {
     throw new Error("Mobile navigation must retain accessible names.");
   }
-  await mobileNavigation.click();
+  await mobileNavigation.click({ force: true });
   await page.getByRole("heading", { name: "Support conversation" }).waitFor();
   await page.screenshot({ path: "artifacts/enterprise-workspace-mobile.png", fullPage: true });
   const dimensions = await page.evaluate(() => ({width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth}));

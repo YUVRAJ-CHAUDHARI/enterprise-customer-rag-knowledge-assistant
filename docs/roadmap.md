@@ -100,19 +100,19 @@ Build a credible showcase in verified increments. **Documented** means the desig
 
 ## Phase 9 — Deployment and production readiness (cloud-free/local)
 - [x] 9.1 Repository and infrastructure audit; findings and CI baseline recorded in [Phase 9 audit](phase-9-audit.md).
-- [ ] 9.2 Harden local containers and production frontend runtime.
-- [ ] 9.3 Separate local/demo and hardened configuration; remove unsafe fallback secrets from hardened profile.
-- [ ] 9.4 Add backup, restore, retention and recovery validation.
-- [ ] 9.5 Add reverse proxy, local TLS and internal service networking.
-- [ ] 9.6 Complete browser OIDC PKCE and application/container security controls.
-- [ ] 9.7 Add image build, scanning and reproducible CI/CD without cloud deployment.
-- [ ] 9.8 Add health/readiness, graceful shutdown, resource bounds and resilience checks.
-- [ ] 9.9 Add optional local Prometheus/Grafana/alerting and document single-host limits.
-- [ ] 9.10 Run production-like acceptance checks and publish deployment/rollback/incident runbooks.
+- [x] 9.2 Add non-root backend runtime, production frontend image, hardened Compose overlay, health checks and container restrictions. CI builds the production frontend and validates the overlay; full-stack E2E remains a separate gate.
+- [x] 9.3 Document local/demo versus hardened local profile, secret-generation and safe handling guidance; hardened profile avoids direct host exposure of database/API/frontend. Compose environment variables remain visible to Docker administrators.
+- [x] 9.4 Add encrypted PostgreSQL logical backup and guarded restore scripts, plus retention and recovery-drill instructions. Actual workstation restore drill remains to be executed.
+- [x] 9.5 Add local Caddy reverse proxy with internal TLS and API path routing; public trusted TLS/DNS are not configured.
+- [ ] 9.6 Browser OIDC Authorization Code + PKCE, production session lifecycle and external provider security validation remain blocked; backend OIDC is validated separately.
+- [x] 9.7 Add CI validation for hardened Compose and production frontend image build. Image publishing/signing is intentionally omitted; no registry or cloud deployment required.
+- [x] 9.8 Add backend health check, restart behavior and process/resource restrictions in the local Compose overlay. Host-level resource isolation and multi-host resilience remain outside local validation.
+- [x] 9.9 Keep optional OpenTelemetry/Prometheus metrics integration and document process-local metric and single-host limitations; durable storage and alert delivery remain open.
+- [ ] 9.10 Final acceptance is pending successful current-head full-stack E2E, restore drill, browser PKCE, dependency/security scans and manual accessibility/recovery validation.
 
-**Constraint:** No cloud account, paid hosting or public deployment is assumed. Local validation does not prove production-scale readiness. See [Phase 9 audit](phase-9-audit.md).
+**Constraint:** No cloud account, paid hosting or public deployment is assumed. Local validation does not prove production-scale readiness. See [Phase 9 audit](phase-9-audit.md) and [local deployment guide](local-deployment.md).
 
-**Exit:** Deployment and operational controls have independent, reproducible evidence. The portfolio demo must not be described as production-ready before this gate.
+**Exit:** Phase 9 is not considered production-ready until all remaining external/runtime acceptance gates are evidenced.
 
 ## Phase 10 — Portfolio and demonstration
 - [x] Capture genuine application screenshots (desktop/mobile CI artifacts).

@@ -6,6 +6,10 @@ on:
       - "frontend/**"
       - "database/**"
       - "docker-compose.yml"
+      - "docker-compose.hardened.yml"
+      - "Caddyfile"
+      - "frontend/Dockerfile"
+      - "backend/Dockerfile"
       - ".github/workflows/full-stack-integration.yml"
   pull_request:
     paths:
@@ -24,6 +28,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate Compose configuration
         run: docker compose config -q
+      - name: Validate hardened local Compose profile
+        run: docker compose -f docker-compose.yml -f docker-compose.hardened.yml config -q
+      - name: Build production frontend image
+        run: docker build --target production -t enterprise-rag-web:ci ./frontend
       - name: Build and start full stack
         run: docker compose up -d --build
       - name: Wait for API health
