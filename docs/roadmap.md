@@ -98,14 +98,21 @@ Build a credible showcase in verified increments. **Documented** means the desig
 
 **Exit:** The demo exposes the implemented workflow clearly and reproducibly.
 
-## Phase 9 — Deployment and production readiness
-- [x] Docker Compose local environment.
-- [ ] Harden secrets, network policies, TLS, backups and disaster recovery.
-- [ ] Validate object-store encryption, lifecycle, monitoring and alerting.
-- [ ] Run load, resilience, dependency and security assessments.
-- [ ] Document deployment, rollback and incident response.
+## Phase 9 — Deployment and production readiness (cloud-free/local)
+- [x] 9.1 Repository and infrastructure audit; findings and CI baseline recorded in [Phase 9 audit](phase-9-audit.md).
+- [ ] 9.2 Harden local containers and production frontend runtime.
+- [ ] 9.3 Separate local/demo and hardened configuration; remove unsafe fallback secrets from hardened profile.
+- [ ] 9.4 Add backup, restore, retention and recovery validation.
+- [ ] 9.5 Add reverse proxy, local TLS and internal service networking.
+- [ ] 9.6 Complete browser OIDC PKCE and application/container security controls.
+- [ ] 9.7 Add image build, scanning and reproducible CI/CD without cloud deployment.
+- [ ] 9.8 Add health/readiness, graceful shutdown, resource bounds and resilience checks.
+- [ ] 9.9 Add optional local Prometheus/Grafana/alerting and document single-host limits.
+- [ ] 9.10 Run production-like acceptance checks and publish deployment/rollback/incident runbooks.
 
-**Exit:** Deployment and operational controls have independent evidence. The portfolio demo must not be described as production-ready before this gate.
+**Constraint:** No cloud account, paid hosting or public deployment is assumed. Local validation does not prove production-scale readiness. See [Phase 9 audit](phase-9-audit.md).
+
+**Exit:** Deployment and operational controls have independent, reproducible evidence. The portfolio demo must not be described as production-ready before this gate.
 
 ## Phase 10 — Portfolio and demonstration
 - [x] Capture genuine application screenshots (desktop/mobile CI artifacts).
