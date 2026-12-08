@@ -152,3 +152,15 @@ def test_operational_metrics_are_admin_only():
     assert response.status_code == 200
     assert "app_http_requests_total" in response.text
     assert "customer-maya" not in response.text
+
+def test_ticket_queue_is_tenant_scoped_and_support_only():
+    northstar = login("agent@northstar.demo", "northstar-demo")
+    bluepeak = login("agent@bluepeak.demo", "bluepeak-demo")
+    customer = login("maya@northstar.demo", "maya-demo")
+    northstar["Idempotency-Key"] = "northstar-queue-case-01"
+    payload = {"subject": "SSO queue test", "description": "Please investigate the sign in issue."}
+    created = client.post("/tickets", headers=northstar, json=payload)
+    assert created.status_code == 201
+    assert len(client.get("/tickets", headers=northstar).json()["tickets"]) == 1
+    assert client.get("/tickets", headers=bluepeak).json()["tickets"] == []
+    assert client.get("/tickets", headers=customer).status_code == 403

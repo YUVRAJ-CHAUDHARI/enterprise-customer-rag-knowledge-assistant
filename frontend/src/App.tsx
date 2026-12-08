@@ -1,23 +1,215 @@
 import {useState, type FormEvent} from "react";
-import {Bot, BookOpen, ChevronDown, CircleHelp, Command, Headphones, LayoutDashboard, LifeBuoy, LockKeyhole, MessageSquare, Search, Send, ShieldCheck, Sparkles, Ticket, UserRound, Users} from "lucide-react";
+import {Activity, AlertCircle, BookOpen, Bot, Check, ChevronRight, CircleHelp, FileText, Headphones, LayoutDashboard, LifeBuoy, LockKeyhole, LogOut, MessageSquare, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Ticket, Trash2, Upload, UserRound, Users, X} from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
-type Citation={document_id:string;title:string;version:number;section:string;score:number};
-type Message={role:"user"|"assistant";text:string;citations?:Citation[];abstained?:boolean};
+type Page = "overview" | "conversations" | "knowledge" | "customers" | "escalations" | "approvals" | "audit";
+type Profile = {email:string;role:string;tenant_id:string};
+type Citation = {document_id:string;title:string;version?:number;section?:string;score?:number;page_number?:number;chunk_id?:string};
+type Message = {role:"user"|"assistant";text:string;citations?:Citation[];abstained?:boolean;reason?:string;workflow?:string;evaluation?:{all_claims_supported?:boolean;claim_coverage?:number}};
+type Document = {id?:string;document_id?:string;filename?:string;title?:string;version?:number;version_number?:number;chunk_count?:number;status?:string;created_at?:string};
+type Ticket = {id:string;subject:string;description?:string;status:string};
+type Approval = {id:string;tool_name:string;status:string;requested_by_sub:string;expires_at?:string;input_redacted?:Record<string,unknown>;decision?:string};
+type AuditEvent = {id?:string;action:string;tool_name?:string;outcome:string;created_at?:string;metadata_redacted?:Record<string,unknown>};
+
+async function callApi(path:string, token:string, options:RequestInit = {}) {
+  const headers = new Headers(options.headers || {});
+  if (token) headers.set("Authorization", "Bearer " + token);
+  if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type","application/json");
+  const response = await fetch(API + path, {...options,headers});
+  const type = response.headers.get("content-type") || "";
+  const body = type.includes("application/json") ? await response.json() : await response.text();
+  if (!response.ok) {
+    const message = typeof body === "object" && body ? (body.detail || "Request failed") : "Request failed (" + response.status + ")";
+    throw new Error(String(message));
+  }
+  return body;
+}
+const pageLabels:Record<Page,string> = {overview:"Overview",conversations:"Conversations",knowledge:"Knowledge base",customers:"Customers",escalations:"Escalations",approvals:"Agent approvals",audit:"Audit & access"};
+
 export default function App(){
- const [token,setToken]=useState(""); const [email,setEmail]=useState("agent@northstar.demo"); const [password,setPassword]=useState("northstar-demo");
- const [question,setQuestion]=useState(""); const [messages,setMessages]=useState<Message[]>([{role:"assistant",text:"Hello! I can help with product documentation, SSO troubleshooting and authorized customer context. Answers are grounded in approved Northstar support content."}]);
- const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [customer,setCustomer]=useState<any>(null); const [ticket,setTicket]=useState<any>(null);
- async function login(e:FormEvent){e.preventDefault();setError("");try{const r=await fetch(API+"/auth/demo-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"Login failed");setToken(d.access_token)}catch(err:any){setError(err.message)}}
- async function ask(q=question){if(!q.trim()||!token)return;setMessages(m=>[...m,{role:"user",text:q}]);setQuestion("");setBusy(true);setError("");try{const r=await fetch(API+"/chat",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({question:q})});const d=await r.json();if(!r.ok)throw new Error(d.detail);setMessages(m=>[...m,{role:"assistant",text:d.answer,citations:d.citations,abstained:d.abstained}])}catch(err:any){setError(err.message)}finally{setBusy(false)}}
- async function loadCustomer(){try{const r=await fetch(API+"/customers/customer-maya",{headers:{Authorization:"Bearer "+token}});const d=await r.json();if(!r.ok)throw new Error(d.detail);setCustomer(d)}catch(err:any){setError(err.message)}}
- async function escalate(){try{const r=await fetch(API+"/tickets",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,"Idempotency-Key":"northstar-demo-escalation-001"},body:JSON.stringify({subject:"SSO access issue",description:"Escalation requested from the support assistant demo."})});const d=await r.json();if(!r.ok)throw new Error(d.detail);setTicket(d.ticket)}catch(err:any){setError(err.message)}}
- if(!token)return <main className="login"><form className="login-card" onSubmit={login}><div className="brand-mark"><Sparkles/></div><p className="eyebrow">NORTHSTAR CLOUD · SUPPORT</p><h1>Welcome back</h1><p className="muted">Sign in to the synthetic product demo.</p><label>Email<input value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label>{error&&<p className="error">{error}</p>}<button className="primary full">Open support workspace</button><p className="hint">Demo: agent@northstar.demo / northstar-demo</p></form></main>;
- return <div className="app"><aside className="sidebar"><div className="brand"><div className="brand-mark"><Sparkles/></div><span>northstar <small>SUPPORT</small></span></div><div className="workspace"><div className="avatar">N</div><div><b>Northstar Cloud</b><small>Growth workspace</small></div><ChevronDown size={15}/></div><p className="nav-label">WORKSPACE</p><nav><a className="active"><LayoutDashboard/>Overview</a><a><MessageSquare/>Conversations</a><a><Users/>Customers</a><a><BookOpen/>Knowledge base</a><a><Ticket/>Escalations</a></nav><p className="nav-label">PREFERENCES</p><nav><a><ShieldCheck/>Security & access</a><a><CircleHelp/>Help center</a></nav><div className="sidebar-bottom"><div className="avatar user"><UserRound/></div><div><b>Support Agent</b><small>agent@northstar.demo</small></div><ChevronDown size={15}/></div></aside>
- <main className="main"><header><div><p className="eyebrow">WORKSPACE / OVERVIEW</p><h1>Good morning, Alex <span>✦</span></h1><p className="muted">Resolve customer questions with trusted product knowledge.</p></div><div className="header-actions"><button className="icon-btn"><Search/></button><button className="icon-btn"><Command/></button><div className="avatar user"><UserRound/></div></div></header>
- <section className="stats"><div className="stat"><span>OPEN CONVERSATIONS</span><b>24</b><small className="positive">↓ 12% this week</small></div><div className="stat"><span>NEEDS ATTENTION</span><b>06</b><small>Across 3 priority queues</small></div><div className="stat"><span>KNOWLEDGE SOURCES</span><b>128</b><small>Versioned and approved</small></div><div className="stat"><span>SECURITY STATUS</span><b className="secure"><LockKeyhole size={17}/> Protected</b><small>Tenant context enforced in demo API</small></div></section>
- <section className="content-grid"><div className="panel assistant"><div className="panel-head"><div className="bot-icon"><Bot/></div><div><h2>Knowledge assistant</h2><p className="muted">Answers grounded in your approved knowledge base</p></div><span className="live"><i/> DEMO READY</span></div><div className="chat-body">{messages.map((m,i)=><div className={"message "+m.role} key={i}><div className="message-icon">{m.role==="assistant"?<Bot size={17}/>:<UserRound size={17}/>}</div><div className="bubble"><p>{m.text}</p>{m.abstained&&<span className="warning">No supporting evidence found</span>}{m.citations && m.citations.length > 0 && <div className="citations"><b><BookOpen size={13}/> SOURCES</b>{m.citations.map((c,j)=><div className="source" key={j}><span>{c.title} · v{c.version}</span><small>{c.section} · relevance {c.score}</small></div>)}</div>}</div></div>)}{busy&&<div className="muted">Searching approved sources…</div>}</div><div className="suggestions"><button onClick={()=>ask("How do I enable SSO for my workspace?")}>How do I enable SSO?</button><button onClick={()=>ask("Users receive an invalid SAML response. What should I check?")}>Troubleshoot SAML</button><button onClick={()=>ask("Will biometric login launch next quarter?")}>Ask about roadmap</button></div><form className="composer" onSubmit={e=>{e.preventDefault();ask()}}><input value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Ask about product setup, troubleshooting, or policy…"/><button className="send" disabled={busy||!question.trim()}><Send size={17}/></button></form><p className="disclaimer"><ShieldCheck size={13}/> Responses use synthetic demo content. Verify citations before acting.</p></div>
- <div className="right-column"><div className="panel"><div className="panel-head"><div><h2>Customer context</h2><p className="muted">Permission-scoped account details</p></div><Users size={19}/></div>{customer?<div className="customer-detail"><div className="avatar large">MS</div><h3>{customer.name}</h3><p className="muted">Synthetic customer record</p><div className="detail-row"><span>Plan</span><b>{customer.plan}</b></div><div className="detail-row"><span>Billing period ends</span><b>{customer.billing_period_end}</b></div></div>:<div className="empty"><UserRound/><p>Load the authorized demo customer record.</p><button className="secondary" onClick={loadCustomer}>View Maya's context</button></div>}</div>
- <div className="panel"><div className="panel-head"><div><h2>Human escalation</h2><p className="muted">Controlled handoff to support</p></div><LifeBuoy size={19}/></div>{ticket?<div className="ticket-result"><span className="ticket-tag">OPEN TICKET</span><h3>{ticket.id}</h3><p>{ticket.subject}</p><small>Idempotent demo ticket created</small></div>:<div className="empty"><Headphones/><p>Need a person? Create a mock support escalation.</p><button className="primary" onClick={escalate}>Create escalation ticket</button></div>}</div>
- <div className="security-note"><ShieldCheck/><div><b>Access controls active</b><p>Tenant scoping, customer ownership checks and role-gated ticket creation are enforced by the demo API.</p></div></div></div></section>{error&&<div className="toast">{error}</div>}</main></div>
+  const [token,setToken]=useState("");
+  const [profile,setProfile]=useState<Profile|null>(null);
+  const [email,setEmail]=useState("agent@northstar.demo");
+  const [password,setPassword]=useState("northstar-demo");
+  const [page,setPage]=useState<Page>("overview");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [documents,setDocuments]=useState<Document[]>([]);
+  const [approvals,setApprovals]=useState<Approval[]>([]);
+  const [tickets,setTickets]=useState<Ticket[]>([]);
+  const [audit,setAudit]=useState<AuditEvent[]>([]);
+  const [messages,setMessages]=useState<Message[]>([{role:"assistant",text:"Welcome. Ask a product or troubleshooting question and I will show the evidence and workflow outcome returned by the API."}]);
+  const [question,setQuestion]=useState("");
+  const [file,setFile]=useState<File|null>(null);
+  const [customerId,setCustomerId]=useState("customer-maya");
+  const [customer,setCustomer]=useState<Record<string,unknown>|null>(null);
+  const [ticketSubject,setTicketSubject]=useState("SSO access issue");
+  const [ticketDescription,setTicketDescription]=useState("Customer cannot complete single sign-on.");
+  const [metricsText,setMetricsText]=useState("");
+
+  async function loadWorkspace(access:string, role:string){
+    const tasks:[string,(value:any)=>void][]=[
+      ["/knowledge/documents",d=>setDocuments(d.documents||[])],
+      ["/agent/approvals",d=>setApprovals(d.approvals||[])],
+      ["/tickets",d=>setTickets(d.tickets||[])]
+    ];
+    await Promise.all(tasks.map(async ([path,setter])=>{
+      try{setter(await callApi(path,access));}catch{/* role-restricted panels stay empty */}
+    }));
+    if(role==="tenant_admin"){
+      try{const rows=await callApi("/agent/audit",access);setAudit(rows.events||[]);}catch{/* show no audit data on failure */}
+      try{setMetricsText(await callApi("/ops/metrics",access));}catch{/* metrics are optional until first scrape */}
+    }
+  }
+
+  async function login(event:FormEvent){
+    event.preventDefault();setBusy(true);setError("");setNotice("");
+    try{
+      const response=await fetch(API+"/auth/demo-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+      const data=await response.json();if(!response.ok)throw new Error(data.detail||"Sign-in failed");
+      setToken(data.access_token);setProfile(data.profile);setPage("overview");
+      await loadWorkspace(data.access_token,data.profile.role);
+      setNotice("Signed in to the synthetic demo workspace.");
+    }catch(err){setError(err instanceof Error?err.message:"Sign-in failed");}
+    finally{setBusy(false);}
+  }
+
+  function logout(){setToken("");setProfile(null);setCustomer(null);setDocuments([]);setApprovals([]);setTickets([]);setAudit([]);setMetricsText("");setPage("overview");setNotice("");setError("");}
+  async function refresh(){
+    if(!token||!profile)return;setBusy(true);setError("");
+    try{await loadWorkspace(token,profile.role);setNotice("Workspace data refreshed.");}
+    catch(err){setError(err instanceof Error?err.message:"Refresh failed");}
+    finally{setBusy(false);}
+  }
+  async function ask(text=question){
+    if(!text.trim()||!token)return;
+    setMessages(old=>[...old,{role:"user",text}]);setQuestion("");setBusy(true);setError("");setNotice("");
+    try{
+      const result=await callApi("/chat",token,{method:"POST",body:JSON.stringify({question:text})});
+      setMessages(old=>[...old,{role:"assistant",text:result.answer||"The assistant returned no answer.",citations:result.citations||[],abstained:!!result.abstained,reason:result.reason,workflow:result.workflow,evaluation:result.evaluation}]);
+    }catch(err){setError(err instanceof Error?err.message:"The question could not be processed.");}
+    finally{setBusy(false);}
+  }
+  async function uploadDocument(event:FormEvent){
+    event.preventDefault();if(!file)return;setBusy(true);setError("");setNotice("");
+    try{await callApi("/knowledge/documents",token,{method:"POST",body:(()=>{const data=new FormData();data.append("file",file);return data;})()});setFile(null);await loadWorkspace(token,profile?.role||"");setNotice("Knowledge document uploaded and processed.");}
+    catch(err){setError(err instanceof Error?err.message:"Upload failed.");}
+    finally{setBusy(false);}
+  }
+  async function deleteDocument(document:Document){
+    const id=document.document_id||document.id;if(!id)return;
+    if(!window.confirm("Delete this document and its indexed content?"))return;
+    setBusy(true);setError("");
+    try{await callApi("/knowledge/documents/"+encodeURIComponent(id),token,{method:"DELETE"});await loadWorkspace(token,profile?.role||"");setNotice("Document deleted.");}
+    catch(err){setError(err instanceof Error?err.message:"Delete failed.");}
+    finally{setBusy(false);}
+  }
+  async function loadCustomer(event:FormEvent){
+    event.preventDefault();setBusy(true);setError("");setCustomer(null);
+    try{setCustomer(await callApi("/customers/"+encodeURIComponent(customerId),token));}
+    catch(err){setError(err instanceof Error?err.message:"Customer lookup failed.");}
+    finally{setBusy(false);}
+  }
+  async function createTicket(event:FormEvent){
+    event.preventDefault();setBusy(true);setError("");setNotice("");
+    const key="ui-escalation-"+(typeof crypto!=="undefined"&&"randomUUID"in crypto?crypto.randomUUID():String(Date.now()));
+    try{
+      const result=await callApi("/tickets",token,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({subject:ticketSubject,description:ticketDescription})});
+      await loadWorkspace(token,profile?.role||"");setNotice("Escalation created: "+result.ticket.id);
+    }catch(err){setError(err instanceof Error?err.message:"Escalation failed.");}
+    finally{setBusy(false);}
+  }
+  async function decide(id:string,decision:"approve"|"reject"){
+    setBusy(true);setError("");setNotice("");
+    try{await callApi("/agent/approvals/"+encodeURIComponent(id)+"/decision",token,{method:"POST",body:JSON.stringify({decision})});await loadWorkspace(token,profile?.role||"");setNotice("Approval marked "+decision+"d.");}
+    catch(err){setError(err instanceof Error?err.message:"Approval action failed.");}
+    finally{setBusy(false);}
+  }
+
+  if(!token)return <main className="login-v2"><form className="login-card-v2" onSubmit={login}>
+    <div className="brand-mark-v2"><Sparkles size={21}/></div><p className="eyebrow-v2">NORTHSTAR CLOUD · SUPPORT</p><h1>Welcome back</h1><p className="muted-v2">Sign in to the synthetic enterprise support workspace.</p>
+    <label>Email address<input autoComplete="username" type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
+    <label>Password<input autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>
+    {error&&<p className="error-v2" role="alert">{error}</p>}<button className="primary-v2" disabled={busy}>{busy?"Signing in…":"Open support workspace"}</button>
+    <p className="hint-v2">Demo agent: agent@northstar.demo / northstar-demo</p><p className="hint-v2">Tenant admin: admin@northstar.demo / northstar-admin</p>
+  </form></main>;
+
+  const pending=approvals.filter(item=>item.status==="pending").length;
+  const openTickets=tickets.filter(item=>item.status==="open").length;
+  const nav=(key:Page,icon:React.ReactNode)=><button className={"nav-item-v2 "+(page===key?"active":"")} onClick={()=>setPage(key)} aria-current={page===key?"page":undefined}>{icon}<span>{pageLabels[key]}</span><ChevronRight size={14}/></button>;
+
+  return <div className="shell-v2">
+    <aside className="rail-v2">
+      <div className="brand-v2"><div className="brand-mark-v2"><Sparkles size={18}/></div><span>northstar<small>SUPPORT PLATFORM</small></span></div>
+      <div className="tenant-v2"><div className="tenant-avatar-v2">N</div><div><b>Northstar Cloud</b><small>Tenant workspace</small></div></div>
+      <p className="nav-heading-v2">WORKSPACE</p>
+      <nav aria-label="Workspace navigation">{nav("overview",<LayoutDashboard/>)}{nav("conversations",<MessageSquare/>)}{nav("knowledge",<BookOpen/>)}{nav("customers",<Users/>)}{nav("escalations",<Ticket/>)}{nav("approvals",<ShieldCheck/>)}</nav>
+      <p className="nav-heading-v2">GOVERNANCE</p><nav aria-label="Governance navigation">{nav("audit",<Activity/>)}</nav>
+      <div className="profile-v2"><div className="profile-avatar-v2"><UserRound size={16}/></div><div><b>{profile?.email}</b><small>{profile?.role} · authenticated</small></div><button aria-label="Sign out" title="Sign out" onClick={logout}><LogOut size={16}/></button></div>
+    </aside>
+    <main className="workspace-main-v2">
+      <header className="topbar-v2"><div><p className="eyebrow-v2">NORTHSTAR / {pageLabels[page].toUpperCase()}</p><h1>{pageLabels[page]}</h1><p className="muted-v2">Tenant-scoped support operations with evidence and controlled actions.</p></div><div className="top-actions-v2"><span className="role-pill-v2"><LockKeyhole size={13}/>{profile?.role}</span><button className="secondary-v2" onClick={refresh} disabled={busy}><RefreshCw size={14}/> Refresh</button></div></header>
+      {error&&<div className="alert-v2" role="alert"><AlertCircle size={16}/>{error}<button onClick={()=>setError("")} aria-label="Dismiss error"><X size={14}/></button></div>}
+      {notice&&<div className="notice-v2" role="status"><Check size={15}/>{notice}<button onClick={()=>setNotice("")} aria-label="Dismiss notice"><X size={14}/></button></div>}
+
+      {page==="overview"&&<section>
+        <div className="metric-grid-v2">
+          <div className="metric-card-v2"><span>KNOWLEDGE DOCUMENTS</span><b>{documents.length}</b><small>Available to this tenant</small></div>
+          <div className="metric-card-v2"><span>PENDING APPROVALS</span><b>{pending}</b><small>Human review queue</small></div>
+          <div className="metric-card-v2"><span>OPEN ESCALATIONS</span><b>{openTickets}</b><small>Demo ticket queue</small></div>
+          <div className="metric-card-v2"><span>SESSION MESSAGES</span><b>{messages.length}</b><small>Current browser session only</small></div>
+        </div>
+        <div className="overview-grid-v2">
+          <div className="surface-v2"><div className="surface-heading-v2"><div><h2>Knowledge assistant</h2><p>Ask a question to see workflow status, evidence and citations.</p></div><Bot/></div>
+            <form className="ask-form-v2" onSubmit={e=>{e.preventDefault();setPage("conversations");ask();}}><input value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Ask a product or troubleshooting question…" aria-label="Ask the knowledge assistant"/><button disabled={busy||!question.trim()}><Send size={16}/> Ask</button></form>
+            <div className="quick-prompts-v2"><button onClick={()=>{setPage("conversations");ask("How do I enable SSO for my workspace?");}}>How do I enable SSO?</button><button onClick={()=>{setPage("conversations");ask("Users receive an invalid SAML response. What should I check?");}}>Troubleshoot SAML</button><button onClick={()=>{setPage("conversations");ask("Will biometric login launch next quarter?");}}>Test abstention</button></div>
+          </div>
+          <div className="surface-v2"><div className="surface-heading-v2"><div><h2>System governance</h2><p>Controls enforced by the API.</p></div><ShieldCheck/></div>
+            <ul className="governance-list-v2"><li><Check/>Tenant-scoped authentication and retrieval</li><li><Check/>Citation provenance validation</li><li><Check/>Abstention when evidence is insufficient</li><li><Check/>Human approval for write tools</li><li><Check/>Redacted operational telemetry</li></ul>
+          </div>
+        </div>
+        <div className="surface-v2"><div className="surface-heading-v2"><div><h2>Recent assistant activity</h2><p>Latest interactions in this browser session.</p></div><button className="text-action-v2" onClick={()=>setPage("conversations")}>Open conversations <ChevronRight size={14}/></button></div>
+          {messages.slice(-3).reverse().map((m,i)=><div className="activity-row-v2" key={i}><span className={"activity-dot-v2 "+(m.abstained?"warning":"")}></span><div><b>{m.role==="user"?"Question":"Assistant response"}</b><p>{m.text}</p></div><small>{m.abstained?"Abstained":m.citations?.length?"Cited":"Session"}</small></div>)}
+        </div>
+      </section>}
+
+      {page==="conversations"&&<section className="surface-v2">
+        <div className="surface-heading-v2"><div><h2>Support conversation</h2><p>Answers show source provenance and workflow decisions. No numeric confidence score is fabricated.</p></div><Bot/></div>
+        <div className="conversation-v2" aria-live="polite">{messages.map((m,i)=><article className={"message-v2 "+m.role} key={i}><div className="message-avatar-v2">{m.role==="assistant"?<Bot size={16}/>:<UserRound size={16}/>}</div><div className="message-content-v2"><div className="message-meta-v2"><b>{m.role==="assistant"?"Knowledge assistant":"You"}</b>{m.workflow&&<span>{m.workflow}</span>}</div><p>{m.text}</p>
+          {m.abstained&&<div className="abstention-v2"><AlertCircle size={14}/><span>Abstained · {m.reason||"insufficient evidence"}. Escalate for human review if needed.</span></div>}
+          {!m.abstained&&m.evaluation?.all_claims_supported&&<div className="grounded-v2"><ShieldCheck size={14}/>Claim-support check passed</div>}
+          {m.citations&&m.citations.length>0&&<div className="citation-list-v2"><b><BookOpen size={13}/> SOURCE EVIDENCE</b>{m.citations.map((c,j)=><div className="citation-v2" key={c.chunk_id||c.document_id+j}><FileText size={15}/><div><b>{c.title} {c.version?"· v"+c.version:""}</b><small>{c.section||"Source section"}{c.page_number?" · page "+c.page_number:""}</small></div><span>{typeof c.score==="number"?"score "+c.score.toFixed(3):"cited"}</span></div>)}</div>}
+        </div></article>)}</div>
+        <form className="ask-form-v2" onSubmit={e=>{e.preventDefault();ask();}}><input value={question} onChange={e=>setQuestion(e.target.value)} placeholder="Ask a follow-up question…" aria-label="Follow-up question"/><button disabled={busy||!question.trim()}><Send size={16}/> Send</button></form>
+      </section>}
+
+      {page==="knowledge"&&<section className="surface-v2"><div className="surface-heading-v2"><div><h2>Knowledge management</h2><p>Upload, inspect and remove tenant-scoped PDF/DOCX sources.</p></div><BookOpen/></div>
+        <form className="upload-form-v2" onSubmit={uploadDocument}><label>Choose a PDF or DOCX<input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button disabled={busy||!file}><Upload size={15}/> Upload document</button></form>
+        <div className="table-wrap-v2"><table><thead><tr><th>Document</th><th>Version</th><th>Chunks</th><th>Status</th><th>Action</th></tr></thead><tbody>{documents.map((doc,i)=><tr key={doc.document_id||doc.id||i}><td><b>{doc.filename||doc.title||"Knowledge document"}</b><small>{doc.document_id||doc.id||"ID unavailable"}</small></td><td>{doc.version_number||doc.version||"—"}</td><td>{doc.chunk_count??"—"}</td><td><span className="status-pill-v2">{doc.status||"indexed"}</span></td><td><button className="danger-icon-v2" onClick={()=>deleteDocument(doc)} aria-label={"Delete "+(doc.filename||doc.title||"document")}><Trash2 size={15}/></button></td></tr>)}</tbody></table>{documents.length===0&&<p className="empty-v2">No documents are available in this tenant yet.</p>}</div>
+      </section>}
+
+      {page==="customers"&&<section className="surface-v2"><div className="surface-heading-v2"><div><h2>Authorized customer context</h2><p>Customer details are resolved by the API using the current identity and tenant permissions.</p></div><Users/></div>
+        <form className="ask-form-v2" onSubmit={loadCustomer}><input value={customerId} onChange={e=>setCustomerId(e.target.value)} aria-label="Customer reference" placeholder="Customer reference"/><button disabled={busy||!customerId.trim()}>Load customer</button></form>
+        {customer?<div className="customer-card-v2"><div className="customer-avatar-v2"><UserRound/></div><div><h3>{String(customer.name||"Authorized customer")}</h3><p>Customer reference: {String(customer.customer_id||customerId)}</p><dl>{Object.entries(customer).filter(([key])=>!["tenant_id"].includes(key)).map(([key,value])=><div key={key}><dt>{key.replaceAll("_"," ")}</dt><dd>{String(value??"—")}</dd></div>)}</dl></div></div>:<p className="empty-v2">Load a customer record to inspect only the fields returned by the authorized API.</p>}
+      </section>}
+
+      {page==="escalations"&&<section className="surface-v2"><div className="surface-heading-v2"><div><h2>Human escalation queue</h2><p>Creates a synthetic demo ticket with an idempotency key.</p></div><LifeBuoy/></div>
+        <form className="ticket-form-v2" onSubmit={createTicket}><label>Subject<input value={ticketSubject} onChange={e=>setTicketSubject(e.target.value)} minLength={4} maxLength={160} required/></label><label>Description<textarea value={ticketDescription} onChange={e=>setTicketDescription(e.target.value)} minLength={8} maxLength={3000} rows={3} required/></label><button disabled={busy}><Plus size={15}/> Create escalation</button></form>
+        <div className="table-wrap-v2"><table><thead><tr><th>Ticket</th><th>Subject</th><th>Status</th></tr></thead><tbody>{tickets.map(ticket=><tr key={ticket.id}><td><b>{ticket.id}</b></td><td>{ticket.subject}</td><td><span className="status-pill-v2">{ticket.status}</span></td></tr>)}</tbody></table>{tickets.length===0&&<p className="empty-v2">No escalation tickets are available in this tenant.</p>}</div>
+      </section>}
+
+      {page==="approvals"&&<section className="surface-v2"><div className="surface-heading-v2"><div><h2>Agent action approvals</h2><p>Review pending agent write actions. Approval requires a tenant administrator distinct from the requester.</p></div><ShieldCheck/></div>
+        <div className="table-wrap-v2"><table><thead><tr><th>Tool</th><th>Requester</th><th>Status</th><th>Expires</th><th>Decision</th></tr></thead><tbody>{approvals.map(item=><tr key={item.id}><td><b>{item.tool_name}</b><small>{item.id}</small></td><td>{item.requested_by_sub}</td><td><span className="status-pill-v2">{item.status}</span></td><td>{item.expires_at?new Date(item.expires_at).toLocaleString():"—"}</td><td>{item.status==="pending"&&profile?.role==="tenant_admin"?<div className="decision-actions-v2"><button onClick={()=>decide(item.id,"approve")} disabled={busy} aria-label="Approve action"><Check size={14}/></button><button onClick={()=>decide(item.id,"reject")} disabled={busy} aria-label="Reject action"><X size={14}/></button></div>: "—"}</td></tr>)}</tbody></table>{approvals.length===0&&<p className="empty-v2">No approval requests found.</p>}</div>
+        {profile?.role!=="tenant_admin"&&<p className="hint-v2">Sign in as a tenant administrator to approve or reject pending actions. Self-approval is prohibited by the API.</p>}
+      </section>}
+
+      {page==="audit"&&<section className="surface-v2"><div className="surface-heading-v2"><div><h2>Governance and operational evidence</h2><p>Tenant-admin audit events and process-local metrics.</p></div><Activity/></div>
+        <div className="audit-grid-v2"><div><h3>Agent tool audit trail</h3>{audit.length===0?<p className="empty-v2">No audit events returned.</p>:audit.map((event,i)=><div className="audit-row-v2" key={event.id||i}><b>{event.action}</b><span>{event.tool_name||"—"} · {event.outcome}</span><small>{event.created_at||""}</small></div>)}</div>
+        <div><h3>Prometheus metrics snapshot</h3>{metricsText?<pre className="metrics-v2">{metricsText}</pre>:<p className="empty-v2">Metrics are unavailable for this session or role.</p>}</div></div>
+        <p className="hint-v2">Metrics are process-local and reset on API restart. They are not a durable multi-instance monitoring backend.</p>
+      </section>}
+      <footer className="footer-v2"><ShieldCheck size={14}/> Synthetic portfolio demo · Tenant authorization is enforced by the API · No real customer data</footer>
+    </main>
+  </div>;
 }

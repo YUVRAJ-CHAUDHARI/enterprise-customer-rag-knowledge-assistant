@@ -236,6 +236,19 @@ def create_ticket(payload: TicketRequest, principal: dict = Depends(current_prin
     return {"ticket": ticket, "duplicate": False}
 
 
+
+
+@app.get("/tickets")
+def list_tickets(principal: dict = Depends(current_principal)):
+    if principal.get("role") not in {"support_agent", "tenant_admin"}:
+        raise HTTPException(status_code=403, detail="Ticket queue is restricted to support staff")
+    scoped = [
+        {key: value for key, value in ticket.items() if key != "tenant_id"}
+        for ticket in tickets.values()
+        if ticket.get("tenant_id") == principal["tenant_id"]
+    ]
+    return {"tickets": scoped}
+
 @app.get("/agent/tools")
 def list_agent_tools(principal: dict = Depends(current_principal)):
     return {"tools": tool_service.catalog(principal)}
