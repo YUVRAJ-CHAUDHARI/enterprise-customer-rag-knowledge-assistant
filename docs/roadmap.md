@@ -91,7 +91,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Initial React/TypeScript synthetic support console.
 - [x] Complete tenant-scoped knowledge upload/list/delete, citation views, customer context and escalation queue views.
 - [x] Add workflow state, claim-support status and abstention UX without fabricating numeric confidence scores.
-- [ ] Capture genuine screenshots and short demo recording.
+- [x] Capture genuine desktop/mobile screenshots and a browser walkthrough video as CI artifacts (run 48141618946).
 - [x] Implement semantic controls, accessible labels/status announcements and responsive layout breakpoints.
 - [ ] Complete manual keyboard, screen-reader and viewport validation.
 
@@ -107,7 +107,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 **Exit:** Deployment and operational controls have independent evidence. The portfolio demo must not be described as production-ready before this gate.
 
 ## Phase 10 — Portfolio and demonstration
-- [ ] Capture genuine application screenshots.
+- [x] Capture genuine application screenshots (desktop/mobile CI artifacts).
 - [ ] Publish architecture walkthrough and demo video.
 - [ ] Publish measured benchmark report and reproducible setup.
 - [ ] Add project case study, design trade-offs and known limitations.

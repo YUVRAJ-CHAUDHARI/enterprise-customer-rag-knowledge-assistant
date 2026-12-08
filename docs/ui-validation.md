@@ -32,3 +32,14 @@ The React/TypeScript workspace provides these API-backed views:
 - Manually verify keyboard-only navigation, visible focus, screen-reader announcements and color contrast.
 - Test representative narrow mobile, tablet and desktop viewports in a real browser.
 - Verify complete user flows against configured external customer/ticket providers; the current ticket queue is a synthetic in-memory demo.
+
+
+## Browser evidence
+
+A Chromium end-to-end smoke run completed successfully on commit b0fed4c07d55b54c8a1fbcffa49ffa677a2b459a. It verified login, cited chat response, knowledge navigation, mobile navigation accessible naming and horizontal overflow. The workflow uploaded desktop/mobile PNG screenshots and a WebM walkthrough in the enterprise-ui-screenshots artifact.
+
+Run: https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48141618946
+
+Artifact: https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48141618946#artifacts
+
+The follow-up CI test adds tenant-switch logout cleanup and cross-tenant customer lookup denial; its latest run is tracked separately. Manual screen-reader, keyboard-only and contrast review remains outstanding.
