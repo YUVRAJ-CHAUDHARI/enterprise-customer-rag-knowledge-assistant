@@ -75,12 +75,22 @@ jobs:
       - name: Verify provider-issued tokens and resource authorization
         run: |
           get_token() {
-            curl --fail --silent http://localhost:8080/realms/customer-rag/protocol/openid-connect/token \
+            response=$(curl --silent --show-error --write-out '\nHTTP_STATUS:%{http_code}' \
+              http://localhost:8080/realms/customer-rag/protocol/openid-connect/token \
               -H 'Content-Type: application/x-www-form-urlencoded' \
               --data-urlencode 'grant_type=password' \
               --data-urlencode 'client_id=customer-rag-api' \
+              --data-urlencode 'scope=openid' \
               --data-urlencode "username=$1" \
-              --data-urlencode "password=$2" | python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])'
+              --data-urlencode "password=$2")
+            status=$(printf '%s' "$response" | sed -n 's/^HTTP_STATUS://p')
+            body=$(printf '%s' "$response" | sed '/^HTTP_STATUS:/d')
+            if [ "$status" != "200" ]; then
+              echo "Keycloak token endpoint returned HTTP $status"
+              echo "$body"
+              return 1
+            fi
+            printf '%s' "$body" | python -c 'import json,sys; data=json.load(sys.stdin); token=data.get("access_token"); assert token, "Keycloak response did not contain an access_token"; print(token)'
           }
           MAYA_TOKEN=$(get_token maya@northstar.demo maya-demo)
           AGENT_TOKEN=$(get_token agent@northstar.demo northstar-demo)
