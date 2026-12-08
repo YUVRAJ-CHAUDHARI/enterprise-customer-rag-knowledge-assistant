@@ -147,7 +147,7 @@ def test_demo_login_disabled_outside_development(monkeypatch):
 def test_operational_metrics_are_admin_only():
     customer_headers = login("maya@northstar.demo", "maya-demo")
     assert client.get("/ops/metrics", headers=customer_headers).status_code == 403
-    admin_headers = login("agent@northstar.demo", "northstar-demo")
+    admin_headers = login("admin@northstar.demo", "northstar-admin")
     response = client.get("/ops/metrics", headers=admin_headers)
     assert response.status_code == 200
     assert "app_http_requests_total" in response.text
