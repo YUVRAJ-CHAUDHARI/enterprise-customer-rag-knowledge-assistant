@@ -63,7 +63,8 @@ def test_oidc_membership_resolver_enforces_active_membership_and_customer_links(
                 "FROM app.resolve_membership(%s,%s,%s)",
                 (subject, provider, slug),
             ).fetchone()
-            assert membership == (tenant_id, membership_id, user_id, "customer")
+            assert tuple(str(value) for value in membership[:3]) == (tenant_id, membership_id, user_id)
+            assert membership[3] == "customer"
 
             customer_links = runtime.execute(
                 "SELECT customer_ref,access_level "
