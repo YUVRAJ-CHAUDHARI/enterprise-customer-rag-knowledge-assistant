@@ -18,7 +18,8 @@ def test_agent_tables_rls_and_idempotency():
    with c.transaction():
     c.execute("SELECT set_config('app.tenant_id',%s,true)",(a,))
     with pytest.raises(psycopg.errors.UniqueViolation):
-     c.execute("""INSERT INTO agent_tool_approvals(tenant_id,requested_by_sub,tool_name,input_redacted,idempotency_key,status,expires_at)
+     with c.transaction():
+      c.execute("""INSERT INTO agent_tool_approvals(tenant_id,requested_by_sub,tool_name,input_redacted,idempotency_key,status,expires_at)
       VALUES (%s,'agent','ticket.create','{}'::jsonb,%s,'pending',now()+interval '15 minutes')""",(a,key))
   with psycopg.connect(RUNTIME) as c:
    with c.transaction():

@@ -216,7 +216,7 @@ class AgentToolService:
             if role not in SUPPORT|{"customer"}:raise PermissionError("Tool not permitted")
             try:args=CustomerLookup.model_validate(req.arguments)
             except ValidationError as e:raise ValueError("Tool arguments failed schema validation") from e
-            if role=="customer" and args.customer_id not in (p.get("customer_ids") or []):
+            if role=="customer" and args.customer_id not in (p.get("customer_ids") or ([p.get("customer_id")] if p.get("customer_id") else [])):
                 self.repository.audit(t,a,"tool.denied",req.tool_name,"denied",metadata={"reason":"customer_link_missing"})
                 raise PermissionError("Customer access denied")
             result=self.customer.lookup(p,args.customer_id)

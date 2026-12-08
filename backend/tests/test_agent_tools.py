@@ -7,10 +7,10 @@ class Customers:
   if p["tenant_id"]=="northstar" and c=="customer-maya":return {"customer_id":c,"name":"Maya","plan":"Growth","billing_period_end":"2027-01-01"}
   return None
 class Tickets:
- def __init__(self):self.calls=[]
+ def __init__(self):self.calls=[];self.count=0
  def create(self,p,data,key):
-  self.calls.append((p["tenant_id"],key))
-  return {"id":"TCK-1","status":"open","subject":data["subject"]}
+  self.calls.append((p["tenant_id"],key));self.count+=1
+  return {"id":f"TCK-{self.count}","status":"open","subject":data["subject"]}
 @pytest.fixture
 def svc(monkeypatch):
  s=AgentToolService();monkeypatch.setattr(s.repository,"engine",lambda:None);s.customer=Customers();s.ticketing=Tickets();return s
