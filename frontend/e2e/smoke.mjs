@@ -31,7 +31,25 @@ try {
   await page.screenshot({ path: "artifacts/enterprise-workspace-mobile.png", fullPage: true });
   const dimensions = await page.evaluate(() => ({width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth}));
   if (dimensions.scrollWidth > dimensions.width) throw new Error("Mobile layout has horizontal overflow.");
-  console.log("Chromium workspace smoke test passed: login, chat citations, knowledge view, mobile navigation.");
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("heading", { name: "Welcome back" }).waitFor();
+  await page.getByLabel("Email address").fill("agent@bluepeak.demo");
+  await page.getByLabel("Password").fill("bluepeak-demo");
+  await page.getByRole("button", { name: "Open support workspace" }).click();
+  await page.getByRole("heading", { name: "Overview" }).waitFor({ timeout: 15000 });
+  if (await page.getByText("How do I enable SSO for my workspace?", { exact: true }).count() !== 0) {
+    throw new Error("Conversation content must be cleared between tenant sessions.");
+  }
+  if (await page.getByRole("button", { name: "Audit & access", exact: true }).count() !== 0) {
+    throw new Error("Support agents must not see the tenant-admin audit navigation.");
+  }
+  await page.getByRole("button", { name: "Customers", exact: true }).click();
+  await page.getByLabel("Customer reference").fill("customer-maya");
+  await page.getByRole("button", { name: "Load customer" }).click();
+  await page.getByRole("alert").filter({ hasText: "Customer not found" }).waitFor({ timeout: 10000 });
+
+  console.log("Chromium workspace smoke test passed: login, citations, tenant isolation, logout cleanup, role-based navigation and mobile layout.");
 } finally {
   await context.close();
   await browser.close();
