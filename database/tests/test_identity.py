@@ -43,6 +43,12 @@ def test_oidc_membership_resolver_enforces_active_membership_and_customer_links(
             "VALUES (%s,%s,'customer')",
             (tenant_id, membership_id),
         )
+        # An extra admin grant must not elevate this customer's effective role.
+        admin.execute(
+            "INSERT INTO membership_roles(tenant_id,membership_id,role_code) "
+            "VALUES (%s,%s,'tenant_admin')",
+            (tenant_id, membership_id),
+        )
         admin.execute(
             "INSERT INTO customers(id,tenant_id,external_ref,full_name) "
             "VALUES (%s,%s,%s,'Linked customer'),(%s,%s,%s,'Unlinked customer')",
