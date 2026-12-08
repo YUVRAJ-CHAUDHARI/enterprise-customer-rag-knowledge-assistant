@@ -108,7 +108,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] 9.7 Add CI validation for hardened Compose and production frontend image build. Image publishing/signing is intentionally omitted; no registry or cloud deployment required.
 - [x] 9.8 Add backend health check, restart behavior and process/resource restrictions in the local Compose overlay. Host-level resource isolation and multi-host resilience remain outside local validation.
 - [x] 9.9 Keep optional OpenTelemetry/Prometheus metrics integration and document process-local metric and single-host limitations; durable storage and alert delivery remain open.
-- [ ] 9.10 Final acceptance is pending successful current-head full-stack E2E, restore drill, browser PKCE, dependency/security scans and manual accessibility/recovery validation.
+- [ ] 9.10 Final acceptance remains pending successful current-head full-stack E2E, encrypted restore CI result, live browser PKCE acceptance, dependency/security scan review and manual accessibility/recovery validation.
 
 **Constraint:** No cloud account, paid hosting or public deployment is assumed. Local validation does not prove production-scale readiness. See [Phase 9 audit](phase-9-audit.md) and [local deployment guide](local-deployment.md).
 

@@ -77,3 +77,19 @@ This setup is suitable for a reproducible portfolio demonstration and security e
 ## Optional local browser SSO
 
 Follow [the Keycloak setup](../identity/keycloak/README.md). For the hardened profile, set the issuer to `http://localhost:8080/realms/customer-rag`, the API JWKS URL to `http://keycloak:8080/realms/customer-rag/protocol/openid-connect/certs`, and frontend authority/redirect URLs to `https://localhost:8443`. Start Compose with the `identity` profile. Keycloak is loopback-published on port 8080; Caddy serves the app over HTTPS. Local CA trust warnings still apply.
+
+
+## Optional local monitoring profile
+
+Set a unique `GRAFANA_ADMIN_PASSWORD` in `.env`, then start the monitoring profile:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.hardened.yml --profile monitoring up --build -d
+```
+
+- Grafana: `http://localhost:3000` (bound to loopback only).
+- Prometheus: internal to the Compose network; it is not host-published.
+- The API's `/metrics` endpoint is intended for internal scraping only. Caddy returns 404 for the public `/api/metrics` path.
+- The dashboard includes HTTP request rate, 5xx ratio, p95 latency and RAG workflow outcomes.
+- Prometheus evaluates API-down, elevated 5xx and high-p95-latency alert rules. No email/chat/webhook notification receiver is configured.
+- The application registry is process-local. Restarting the API resets counters, and multiple API replicas do not aggregate metrics. This is a local visibility aid, not durable observability.

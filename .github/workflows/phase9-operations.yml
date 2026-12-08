@@ -1,0 +1,47 @@
+name: Phase 9 local operations validation
+on:
+  push:
+    paths:
+      - "docker-compose.yml"
+      - "docker-compose.hardened.yml"
+      - "Caddyfile"
+      - "backend/**"
+      - "frontend/Dockerfile"
+      - "observability/**"
+      - "scripts/**"
+      - ".github/workflows/phase9-operations.yml"
+  pull_request:
+    paths:
+      - "docker-compose.yml"
+      - "docker-compose.hardened.yml"
+      - "Caddyfile"
+      - "backend/**"
+      - "frontend/Dockerfile"
+      - "observability/**"
+      - "scripts/**"
+      - ".github/workflows/phase9-operations.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-operations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GnuPG
+        run: sudo apt-get update && sudo apt-get install -y gnupg
+      - name: Validate hardened Compose profile
+        run: docker compose -f docker-compose.yml -f docker-compose.hardened.yml --profile monitoring config -q
+      - name: Validate shell scripts
+        run: bash -n scripts/backup-postgres.sh scripts/restore-postgres.sh scripts/phase9-backup-restore-smoke.sh
+      - name: Validate Prometheus configuration
+        run: docker run --rm -v "$PWD/observability:/etc/prometheus:ro" prom/prometheus:v3.2.1 promtool check config /etc/prometheus/prometheus.yml
+      - name: Validate alert rules
+        run: docker run --rm -v "$PWD/observability:/etc/prometheus:ro" prom/prometheus:v3.2.1 promtool check rules /etc/prometheus/alerts.yml
+      - name: Build production frontend
+        run: docker build --target production -t enterprise-rag-web:phase9 ./frontend
+      - name: Exercise encrypted PostgreSQL backup and restore
+        run: scripts/phase9-backup-restore-smoke.sh
+      - name: Stop database
+        if: always()
+        run: docker compose down -v

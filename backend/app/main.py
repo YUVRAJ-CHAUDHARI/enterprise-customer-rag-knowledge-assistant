@@ -315,6 +315,13 @@ def list_agent_tool_audit(principal: dict = Depends(current_principal)):
         raise HTTPException(status_code=403, detail="Tool audit is restricted to tenant administrators")
     return {"events": tool_service.repository.audit_list(principal["tenant_id"])}
 
+@app.get("/metrics")
+def internal_prometheus_metrics():
+    """Internal-only scrape endpoint; reverse proxy must not expose it publicly."""
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(metrics.render_prometheus(), media_type="text/plain; version=0.0.4")
+
+
 @app.get("/ops/metrics")
 def operational_metrics(principal: dict = Depends(current_principal)):
     from fastapi.responses import PlainTextResponse
