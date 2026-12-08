@@ -1,4 +1,4 @@
-"""Identity membership and customer resource authorization integration tests."""
+"""Identity membership and customer-resource authorization integration tests."""
 import os
 import uuid
 
@@ -13,19 +13,20 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_oidc_membership_resolver_enforces_active_membership_and_customer_links():
+def test_oidc_membership_resolver_enforces_provider_tenant_status_role_and_customer_links():
     tenant_id = str(uuid.uuid4())
     user_id = str(uuid.uuid4())
     membership_id = str(uuid.uuid4())
     linked_customer_id = str(uuid.uuid4())
     unlinked_customer_id = str(uuid.uuid4())
+    inactive_customer_id = str(uuid.uuid4())
     subject = "identity-test-" + uuid.uuid4().hex
     provider = "identity-test-provider"
     slug = "identity-test-" + uuid.uuid4().hex
 
     with psycopg.connect(ADMIN_URL) as admin:
         admin.execute(
-            "INSERT INTO tenants(id,name,slug) VALUES (%s,%s,%s)",
+            "INSERT INTO tenants(id,name,slug,status) VALUES (%s,%s,%s,'active')",
             (tenant_id, "Identity test tenant", slug),
         )
         admin.execute(
@@ -40,61 +41,94 @@ def test_oidc_membership_resolver_enforces_active_membership_and_customer_links(
         )
         admin.execute(
             "INSERT INTO membership_roles(tenant_id,membership_id,role_code) "
-            "VALUES (%s,%s,'customer')",
-            (tenant_id, membership_id),
-        )
-        # An extra admin grant must not elevate this customer's effective role.
-        admin.execute(
-            "INSERT INTO membership_roles(tenant_id,membership_id,role_code) "
-            "VALUES (%s,%s,'tenant_admin')",
-            (tenant_id, membership_id),
+            "VALUES (%s,%s,'customer'),(%s,%s,'tenant_admin')",
+            (tenant_id, membership_id, tenant_id, membership_id),
         )
         admin.execute(
-            "INSERT INTO customers(id,tenant_id,external_ref,full_name) "
-            "VALUES (%s,%s,%s,'Linked customer'),(%s,%s,%s,'Unlinked customer')",
-            (linked_customer_id, tenant_id, "linked-" + slug,
-             unlinked_customer_id, tenant_id, "unlinked-" + slug),
+            "INSERT INTO customers(id,tenant_id,external_ref,full_name,status) "
+            "VALUES (%s,%s,%s,'Linked customer','active'),"
+            "(%s,%s,%s,'Unlinked customer','active'),"
+            "(%s,%s,%s,'Inactive customer','inactive')",
+            (
+                linked_customer_id, tenant_id, "linked-" + slug,
+                unlinked_customer_id, tenant_id, "unlinked-" + slug,
+                inactive_customer_id, tenant_id, "inactive-" + slug,
+            ),
         )
         admin.execute(
             "INSERT INTO customer_user_access(tenant_id,customer_id,membership_id,access_level) "
-            "VALUES (%s,%s,%s,'self')",
-            (tenant_id, linked_customer_id, membership_id),
+            "VALUES (%s,%s,%s,'self'),(%s,%s,%s,'delegate')",
+            (tenant_id, linked_customer_id, membership_id,
+             tenant_id, inactive_customer_id, membership_id),
         )
         admin.commit()
 
+    def fetch_membership(runtime, lookup_subject=subject, lookup_provider=provider,
+                         lookup_slug=slug):
+        return runtime.execute(
+            "SELECT tenant_id,membership_id,user_id,role_code "
+            "FROM app.resolve_membership(%s,%s,%s)",
+            (lookup_subject, lookup_provider, lookup_slug),
+        ).fetchone()
+
+    def fetch_customer_links(runtime):
+        return runtime.execute(
+            "SELECT customer_ref,access_level "
+            "FROM app.resolve_customer_access(%s,%s,%s) ORDER BY customer_ref",
+            (subject, provider, slug),
+        ).fetchall()
+
     try:
         with psycopg.connect(RUNTIME_URL) as runtime:
-            membership = runtime.execute(
-                "SELECT tenant_id,membership_id,user_id,role_code "
-                "FROM app.resolve_membership(%s,%s,%s)",
-                (subject, provider, slug),
-            ).fetchone()
-            assert tuple(str(value) for value in membership[:3]) == (tenant_id, membership_id, user_id)
+            membership = fetch_membership(runtime)
+            assert tuple(str(value) for value in membership[:3]) == (
+                tenant_id, membership_id, user_id
+            )
+            # A customer grant must never be elevated by an additional admin grant.
             assert membership[3] == "customer"
-
-            customer_links = runtime.execute(
-                "SELECT customer_ref,access_level "
-                "FROM app.resolve_customer_access(%s,%s,%s) ORDER BY customer_ref",
-                (subject, provider, slug),
-            ).fetchall()
-            assert customer_links == [("linked-" + slug, "self")]
+            assert fetch_membership(runtime, lookup_provider="untrusted-provider") is None
+            assert fetch_membership(runtime, lookup_slug="another-tenant") is None
+            assert fetch_customer_links(runtime) == [("linked-" + slug, "self")]
 
         with psycopg.connect(ADMIN_URL) as admin:
+            admin.execute(
+                "UPDATE tenant_memberships SET status='suspended' WHERE id=%s",
+                (membership_id,),
+            )
+            admin.commit()
+        with psycopg.connect(RUNTIME_URL) as runtime:
+            assert fetch_membership(runtime) is None
+            assert fetch_customer_links(runtime) == []
+
+        with psycopg.connect(ADMIN_URL) as admin:
+            admin.execute(
+                "UPDATE tenant_memberships SET status='active' WHERE id=%s",
+                (membership_id,),
+            )
+            admin.execute("UPDATE tenants SET status='suspended' WHERE id=%s", (tenant_id,))
+            admin.commit()
+        with psycopg.connect(RUNTIME_URL) as runtime:
+            assert fetch_membership(runtime) is None
+            assert fetch_customer_links(runtime) == []
+
+        with psycopg.connect(ADMIN_URL) as admin:
+            admin.execute("UPDATE tenants SET status='active' WHERE id=%s", (tenant_id,))
+            admin.execute("UPDATE users SET status='disabled' WHERE id=%s", (user_id,))
+            admin.commit()
+        with psycopg.connect(RUNTIME_URL) as runtime:
+            assert fetch_membership(runtime) is None
+            assert fetch_customer_links(runtime) == []
+
+        with psycopg.connect(ADMIN_URL) as admin:
+            admin.execute("UPDATE users SET status='active' WHERE id=%s", (user_id,))
             admin.execute(
                 "UPDATE tenant_memberships SET status='revoked' WHERE id=%s",
                 (membership_id,),
             )
             admin.commit()
-
         with psycopg.connect(RUNTIME_URL) as runtime:
-            assert runtime.execute(
-                "SELECT count(*) FROM app.resolve_membership(%s,%s,%s)",
-                (subject, provider, slug),
-            ).fetchone()[0] == 0
-            assert runtime.execute(
-                "SELECT count(*) FROM app.resolve_customer_access(%s,%s,%s)",
-                (subject, provider, slug),
-            ).fetchone()[0] == 0
+            assert fetch_membership(runtime) is None
+            assert fetch_customer_links(runtime) == []
     finally:
         with psycopg.connect(ADMIN_URL) as admin:
             admin.execute("DELETE FROM tenant_memberships WHERE tenant_id=%s", (tenant_id,))

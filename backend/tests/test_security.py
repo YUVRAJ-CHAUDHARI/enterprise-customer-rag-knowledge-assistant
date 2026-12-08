@@ -211,3 +211,72 @@ def test_bearer_header_is_required(header):
     with pytest.raises(HTTPException) as error:
         security.current_principal(header)
     assert error.value.status_code == 401
+
+
+
+def test_oidc_rejects_wrong_audience(monkeypatch, oidc_environment):
+    from app import database
+
+    monkeypatch.setattr(database, "engine", FakeEngine(FakeConnection(None)))
+    with pytest.raises(HTTPException) as error:
+        security.current_principal("Bearer " + oidc_environment(aud="another-api"))
+    assert error.value.status_code == 401
+
+
+def test_oidc_rejects_invalid_signature(monkeypatch, oidc_environment):
+    from app import database
+
+    wrong_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    monkeypatch.setattr(security, "_jwks_client",
+                        lambda uri: FakeJwksClient(wrong_key.public_key()))
+    monkeypatch.setattr(database, "engine", FakeEngine(FakeConnection(None)))
+    with pytest.raises(HTTPException) as error:
+        security.current_principal("Bearer " + oidc_environment())
+    assert error.value.status_code == 401
+
+
+def test_oidc_rejects_unsupported_algorithm(monkeypatch, oidc_environment):
+    from app import database
+
+    monkeypatch.setattr(database, "engine", FakeEngine(FakeConnection(None)))
+    token = jwt.encode(
+        {
+            "iss": "https://identity.example.test/realms/customer-rag",
+            "aud": "customer-rag-api",
+            "sub": "provider-user-123",
+            "tenant_slug": "northstar",
+            "iat": int(time.time()),
+            "exp": int(time.time()) + 300,
+        },
+        "a-test-secret-that-is-long-enough-for-hs256",
+        algorithm="HS256",
+    )
+    with pytest.raises(HTTPException) as error:
+        security.current_principal("Bearer " + token)
+    assert error.value.status_code == 401
+
+
+def test_oidc_rejects_membership_with_unrecognized_application_role(
+    monkeypatch, oidc_environment
+):
+    from app import database
+
+    membership = {
+        "tenant_id": "tenant-db-001",
+        "membership_id": "membership-db-001",
+        "user_id": "user-db-001",
+        "role_code": "billing_superuser",
+    }
+    monkeypatch.setattr(database, "engine", FakeEngine(FakeConnection(membership)))
+    with pytest.raises(HTTPException) as error:
+        security.current_principal("Bearer " + oidc_environment())
+    assert error.value.status_code == 403
+
+
+def test_oidc_rejects_missing_database_engine(monkeypatch, oidc_environment):
+    from app import database
+
+    monkeypatch.setattr(database, "engine", None)
+    with pytest.raises(HTTPException) as error:
+        security.current_principal("Bearer " + oidc_environment())
+    assert error.value.status_code == 503

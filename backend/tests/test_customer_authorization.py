@@ -36,3 +36,45 @@ def test_customer_with_no_database_resource_links_is_denied():
         assert client.get("/customers/customer-maya").status_code == 403
     finally:
         app.dependency_overrides.pop(current_principal, None)
+
+
+
+def test_support_agent_can_access_only_customers_in_own_tenant():
+    app.dependency_overrides[current_principal] = lambda: {
+        "sub": "database-agent",
+        "tenant_id": TENANTS["northstar"],
+        "role": "support_agent",
+    }
+    try:
+        assert client.get("/customers/customer-arjun").status_code == 200
+        assert client.get("/customers/customer-olivia").status_code == 404
+    finally:
+        app.dependency_overrides.pop(current_principal, None)
+
+
+def test_tenant_admin_can_access_tenant_customer_context():
+    app.dependency_overrides[current_principal] = lambda: {
+        "sub": "database-admin",
+        "tenant_id": TENANTS["northstar"],
+        "role": "tenant_admin",
+    }
+    try:
+        assert client.get("/customers/customer-maya").status_code == 200
+        assert client.get("/customers/customer-olivia").status_code == 404
+    finally:
+        app.dependency_overrides.pop(current_principal, None)
+
+
+def test_customer_resource_access_does_not_fall_back_to_unlinked_claim():
+    app.dependency_overrides[current_principal] = lambda: {
+        "sub": "database-user",
+        "tenant_id": TENANTS["northstar"],
+        "role": "customer",
+        "identity_provider": "keycloak-local",
+        "customer_id": "customer-maya",
+        "customer_ids": [],
+    }
+    try:
+        assert client.get("/customers/customer-maya").status_code == 403
+    finally:
+        app.dependency_overrides.pop(current_principal, None)
