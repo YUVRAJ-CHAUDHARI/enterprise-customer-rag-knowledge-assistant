@@ -43,3 +43,8 @@ Run: https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assis
 Artifact: https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48141618946#artifacts
 
 The follow-up CI test adds tenant-switch logout cleanup and cross-tenant customer lookup denial; its latest run is tracked separately. Manual screen-reader, keyboard-only and contrast review remains outstanding.
+
+
+## Authentication boundary
+
+The current browser login uses the local synthetic demo-login endpoint. Backend OIDC/JWT validation and Keycloak resource-authorization tests are validated independently in CI, but the frontend does not yet implement the OIDC Authorization Code + PKCE redirect/callback flow. Do not use the demo login UI as a production identity experience.
