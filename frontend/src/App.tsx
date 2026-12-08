@@ -26,6 +26,15 @@ async function callApi(path:string, token:string, options:RequestInit = {}) {
 }
 const pageLabels:Record<Page,string> = {overview:"Overview",conversations:"Conversations",knowledge:"Knowledge base",customers:"Customers",escalations:"Escalations",approvals:"Agent approvals",audit:"Audit & access"};
 
+function sumMetric(text:string, name:string):number {
+  return text.split(/\r?\n/).reduce((total,line)=>{
+    if(!line.startsWith(name+"{")&&!line.startsWith(name+" "))return total;
+    const match=line.match(/\s(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)$/i);
+    return total+(match?Number(match[1]):0);
+  },0);
+}
+
+
 export default function App(){
   const [token,setToken]=useState("");
   const [profile,setProfile]=useState<Profile|null>(null);
@@ -137,6 +146,14 @@ export default function App(){
 
   const pending=approvals.filter(item=>item.status==="pending").length;
   const openTickets=tickets.filter(item=>item.status==="open").length;
+  const httpRequests=sumMetric(metricsText,"app_http_requests_total");
+  const httpCount=sumMetric(metricsText,"app_http_request_duration_seconds_count");
+  const httpDuration=sumMetric(metricsText,"app_http_request_duration_seconds_sum");
+  const averageLatencyMs=httpCount?httpDuration/httpCount*1000:0;
+  const llmCalls=sumMetric(metricsText,"app_llm_requests_total");
+  const totalTokens=sumMetric(metricsText,"app_llm_tokens_total");
+  const estimatedCost=sumMetric(metricsText,"app_llm_estimated_cost_usd_total");
+
   const nav=(key:Page,icon:React.ReactNode)=><button className={"nav-item-v2 "+(page===key?"active":"")} aria-label={pageLabels[key]} onClick={()=>setPage(key)} aria-current={page===key?"page":undefined}>{icon}<span>{pageLabels[key]}</span><ChevronRight size={14}/></button>;
 
   return <div className="shell-v2">
@@ -205,6 +222,20 @@ export default function App(){
       </section>}
 
       {page==="audit"&&<section className="surface-v2"><div className="surface-heading-v2"><div><h2>Governance and operational evidence</h2><p>Tenant-admin audit events and process-local metrics.</p></div><Activity/></div>
+        <div className="metric-grid-v2">
+          <div className="metric-card-v2"><span>HTTP REQUESTS</span><b>{httpRequests.toLocaleString()}</b><small>Since API process start</small></div>
+          <div className="metric-card-v2"><span>AVERAGE API LATENCY</span><b>{averageLatencyMs.toFixed(1)} ms</b><small>Process-local aggregate</small></div>
+          <div className="metric-card-v2"><span>LLM TOKENS</span><b>{totalTokens.toLocaleString()}</b><small>{llmCalls.toLocaleString()} provider calls</small></div>
+          <div className="metric-card-v2"><span>ESTIMATED LLM COST</span><b>{'{audit.length===0?<p className="empty-v2">No audit events returned.</p>:audit.map((event,i)=><div className="audit-row-v2" key={event.id||i}><b>{event.action}</b><span>{event.tool_name||"—"} · {event.outcome}</span><small>{event.created_at||""}</small></div>)}</div>
+        <div><h3>Prometheus metrics snapshot</h3>{metricsText?<pre className="metrics-v2">{metricsText}</pre>:<p className="empty-v2">Metrics are unavailable for this session or role.</p>}</div></div>
+        <p className="hint-v2">Metrics are process-local and reset on API restart. They are not a durable multi-instance monitoring backend.</p>
+      </section>}
+      <footer className="footer-v2"><ShieldCheck size={14}/> Synthetic portfolio demo · Tenant authorization is enforced by the API · No real customer data</footer>
+    </main>
+  </div>;
+}
+}{estimatedCost.toFixed(4)}</b><small>Requires configured provider rates</small></div>
+        </div>
         <div className="audit-grid-v2"><div><h3>Agent tool audit trail</h3>{audit.length===0?<p className="empty-v2">No audit events returned.</p>:audit.map((event,i)=><div className="audit-row-v2" key={event.id||i}><b>{event.action}</b><span>{event.tool_name||"—"} · {event.outcome}</span><small>{event.created_at||""}</small></div>)}</div>
         <div><h3>Prometheus metrics snapshot</h3>{metricsText?<pre className="metrics-v2">{metricsText}</pre>:<p className="empty-v2">Metrics are unavailable for this session or role.</p>}</div></div>
         <p className="hint-v2">Metrics are process-local and reset on API restart. They are not a durable multi-instance monitoring backend.</p>
