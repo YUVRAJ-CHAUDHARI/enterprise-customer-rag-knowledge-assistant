@@ -127,9 +127,6 @@ services:
       - api
     restart: unless-stopped
 
-volumes:
-  postgres_data:
-  clamav_db:
 
 
   keycloak:
@@ -144,3 +141,7 @@ volumes:
     volumes:
       - ./identity/keycloak/realm-customer-rag.json:/opt/keycloak/data/import/realm-customer-rag.json:ro
     restart: unless-stopped
+
+volumes:
+  postgres_data:
+  clamav_db:
