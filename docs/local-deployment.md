@@ -72,3 +72,8 @@ For a safe recovery drill, restore into a disposable PostgreSQL instance/databas
 - Resource quotas and host-level OS hardening depend on the local Docker host and are not equivalent to orchestrator-enforced production controls.
 
 This setup is suitable for a reproducible portfolio demonstration and security engineering practice, not a claim of production readiness.
+
+
+## Optional local browser SSO
+
+Follow [the Keycloak setup](../identity/keycloak/README.md). For the hardened profile, set the issuer to `http://localhost:8080/realms/customer-rag`, the API JWKS URL to `http://keycloak:8080/realms/customer-rag/protocol/openid-connect/certs`, and frontend authority/redirect URLs to `https://localhost:8443`. Start Compose with the `identity` profile. Keycloak is loopback-published on port 8080; Caddy serves the app over HTTPS. Local CA trust warnings still apply.

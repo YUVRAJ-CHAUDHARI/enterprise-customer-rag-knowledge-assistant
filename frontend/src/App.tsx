@@ -1,4 +1,5 @@
-import {useState, type FormEvent} from "react";
+import {useEffect, useState, type FormEvent} from "react";
+import {oidcManager} from "./oidc";
 import {Activity, AlertCircle, BookOpen, Bot, Check, ChevronRight, CircleHelp, FileText, Headphones, LayoutDashboard, LifeBuoy, LockKeyhole, LogOut, MessageSquare, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Ticket, Trash2, Upload, UserRound, Users, X} from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -37,6 +38,7 @@ function sumMetric(text:string, name:string):number {
 
 export default function App(){
   const [token,setToken]=useState("");
+  const [oidcSession,setOidcSession]=useState(false);
   const [profile,setProfile]=useState<Profile|null>(null);
   const [email,setEmail]=useState("agent@northstar.demo");
   const [password,setPassword]=useState("northstar-demo");
@@ -72,9 +74,28 @@ export default function App(){
     }
   }
 
+  useEffect(()=>{
+    if(!oidcManager)return;
+    let active=true;
+    (async()=>{
+      try{
+        const isCallback=window.location.pathname==="/auth/callback";
+        const user=isCallback?await oidcManager.signinCallback():await oidcManager.getUser();
+        if(isCallback)window.history.replaceState({},document.title,"/");
+        if(!active||!user||user.expired)return;
+        const me=await callApi("/auth/me",user.access_token);
+        if(!active)return;
+        setToken(user.access_token);setProfile(me);setOidcSession(true);setPage("overview");
+        await loadWorkspace(user.access_token,me.role);
+      }catch(err){if(active)setError(err instanceof Error?err.message:"Single sign-on failed.");}
+    })();
+    return ()=>{active=false;};
+  },[]);
+
   async function login(event:FormEvent){
     event.preventDefault();setBusy(true);setError("");setNotice("");
     try{
+      if(oidcManager){await oidcManager.signinRedirect();return;}
       const response=await fetch(API+"/auth/demo-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
       const data=await response.json();if(!response.ok)throw new Error(data.detail||"Sign-in failed");
       setToken(data.access_token);setProfile(data.profile);setPage("overview");
@@ -84,7 +105,7 @@ export default function App(){
     finally{setBusy(false);}
   }
 
-  function logout(){setToken("");setProfile(null);setCustomer(null);setCustomerId("customer-maya");setDocuments([]);setApprovals([]);setTickets([]);setAudit([]);setMetricsText("");setMessages([{role:"assistant",text:"Welcome. Ask a product or troubleshooting question and I will show the evidence and workflow outcome returned by the API."}]);setQuestion("");setFile(null);setPage("overview");setNotice("");setError("");}
+  function logout(){const shouldEndOidc=oidcSession;setOidcSession(false);setToken("");setProfile(null);setCustomer(null);setCustomerId("customer-maya");setDocuments([]);setApprovals([]);setTickets([]);setAudit([]);setMetricsText("");setMessages([{role:"assistant",text:"Welcome. Ask a product or troubleshooting question and I will show the evidence and workflow outcome returned by the API."}]);setQuestion("");setFile(null);setPage("overview");setNotice("");setError("");if(shouldEndOidc&&oidcManager){void oidcManager.signoutRedirect();}}
   async function refresh(){
     if(!token||!profile)return;setBusy(true);setError("");
     try{await loadWorkspace(token,profile.role);setNotice("Workspace data refreshed.");}
@@ -138,10 +159,12 @@ export default function App(){
 
   if(!token)return <main className="login-v2"><form className="login-card-v2" onSubmit={login}>
     <div className="brand-mark-v2"><Sparkles size={21}/></div><p className="eyebrow-v2">NORTHSTAR CLOUD · SUPPORT</p><h1>Welcome back</h1><p className="muted-v2">Sign in to the synthetic enterprise support workspace.</p>
-    <label>Email address<input autoComplete="username" type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
-    <label>Password<input autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>
-    {error&&<p className="error-v2" role="alert">{error}</p>}<button className="primary-v2" disabled={busy}>{busy?"Signing in…":"Open support workspace"}</button>
-    <p className="hint-v2">Demo agent: agent@northstar.demo / northstar-demo</p><p className="hint-v2">Tenant admin: admin@northstar.demo / northstar-admin</p>
+    {oidcManager?<p className="muted-v2">Authenticate with the configured OpenID Connect identity provider.</p>:<>
+      <label>Email address<input autoComplete="username" type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
+      <label>Password<input autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>
+    </>}
+    {error&&<p className="error-v2" role="alert">{error}</p>}<button className="primary-v2" disabled={busy}>{busy?"Signing in…":oidcManager?"Continue with single sign-on":"Open support workspace"}</button>
+    {!oidcManager&&<><p className="hint-v2">Demo agent: agent@northstar.demo / northstar-demo</p><p className="hint-v2">Tenant admin: admin@northstar.demo / northstar-admin</p></>}
   </form></main>;
 
   const pending=approvals.filter(item=>item.status==="pending").length;

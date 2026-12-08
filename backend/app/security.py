@@ -136,6 +136,7 @@ def _oidc_principal(token: str) -> dict[str, Any]:
         "role": role_code,
         "tenant_slug": tenant_slug,
         "identity_provider": provider_id,
+        "email": claims.get("email") if isinstance(claims.get("email"), str) else subject,
     }
     if role_code == "customer":
         principal["customer_ids"] = [row["customer_ref"] for row in customer_rows]

@@ -67,3 +67,16 @@ For a live provider smoke test, obtain an access token from the configured provi
 - changing a client-supplied tenant/customer identifier never widens access.
 
 The repository's automated cryptographic tests use generated signing keys and mocked JWKS/database boundaries. They do not claim that a hosted identity provider has been configured or live-tested.
+
+
+## Browser Authorization Code + PKCE
+
+The React client optionally uses `oidc-client-ts` when `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID` are set. It requests Authorization Code (`response_type=code`), uses the library's S256 PKCE handling, accepts the redirect at `/auth/callback`, and uses API `GET /auth/me` to obtain the database-resolved application role and tenant. OIDC user state is stored in browser sessionStorage; the access token remains in application memory and is not written to localStorage.
+
+Required frontend build variables:
+- `VITE_OIDC_AUTHORITY`: exact realm issuer URL.
+- `VITE_OIDC_CLIENT_ID`: public OIDC client ID.
+- `VITE_OIDC_REDIRECT_URI`: exact allowed callback URL.
+- `VITE_OIDC_POST_LOGOUT_REDIRECT_URI`: exact allowed post-logout URL.
+
+The synthetic demo-login form remains available only when OIDC frontend variables are absent. Backend OIDC configuration must also be complete; partial configuration disables demo login and fails closed. Verify login, logout, expired sessions, revoked membership and cross-tenant denial in a live local Keycloak run before calling browser identity validated.

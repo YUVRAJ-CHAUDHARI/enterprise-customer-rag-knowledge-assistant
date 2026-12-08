@@ -83,6 +83,13 @@ def health():
             "database_configured": engine is not None}
 
 
+@app.get("/auth/me")
+def authenticated_profile(principal: dict = Depends(current_principal)):
+    """Return server-resolved identity and membership details for the browser client."""
+    return {"sub": principal["sub"], "email": principal.get("email", principal["sub"]),
+            "role": principal["role"], "tenant_id": principal["tenant_id"]}
+
+
 @app.post("/auth/demo-login")
 def demo_login(payload: LoginRequest):
     if not demo_auth_enabled():

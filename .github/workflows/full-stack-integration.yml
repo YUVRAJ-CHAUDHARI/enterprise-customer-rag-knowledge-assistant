@@ -17,6 +17,10 @@ on:
       - "frontend/**"
       - "database/**"
       - "docker-compose.yml"
+      - "docker-compose.hardened.yml"
+      - "Caddyfile"
+      - "identity/**"
+      - "scripts/**"
       - ".github/workflows/full-stack-integration.yml"
   workflow_dispatch:
 permissions:
