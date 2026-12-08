@@ -26,7 +26,7 @@ try {
   if (await mobileNavigation.count() !== 1) {
     throw new Error("Mobile navigation must retain accessible names.");
   }
-  await mobileNavigation.dispatchEvent("click");
+  await mobileNavigation.click();
   await page.getByRole("heading", { name: "Support conversation" }).waitFor();
   await page.screenshot({ path: "artifacts/enterprise-workspace-mobile.png", fullPage: true });
   const dimensions = await page.evaluate(() => ({width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth}));
