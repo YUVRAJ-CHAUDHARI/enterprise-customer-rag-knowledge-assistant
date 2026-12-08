@@ -53,7 +53,7 @@
     },
     {
       "id": "unsupported-uptime-claim",
-      "answer": "The API guarantees 99.999% uptime.",
+      "answer": "The service launches a biometric facial recognition feature next Tuesday.",
       "evidence": [
         "The API supports OAuth and API key authentication."
       ],
