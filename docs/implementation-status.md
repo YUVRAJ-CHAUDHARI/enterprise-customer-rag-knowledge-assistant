@@ -16,7 +16,7 @@ This page reports the implementation on `feat/complete-mvp-foundation`. Code pre
 - Fail-closed auth configuration: any partial OIDC setup disables demo auth; demo login is limited to development/test.
 - Database-backed customer resource resolver and tenant-scoped customer lookup for OIDC principals.
 - Local Keycloak realm, synthetic subject/membership fixtures and provider setup guide.
-- OIDC cryptographic, role mapping, membership-negative and customer-resource tests added; execution on this revision pending.
+- OIDC cryptographic, role mapping, membership-negative and customer-resource tests pass on the verified feature-branch revision (77 backend tests; 9 PostgreSQL integration tests).
 - Soft-delete lifecycle with a configurable-in-code 30-day grace period and a physical database/object-store purge worker.
 - Bounded LangGraph RAG workflow with query intent routing, transient-only retrieval retry, grounded answer adapter, explicit model abstention and exact chunk citation provenance checks.
 - Versioned 125-case synthetic SaaS retrieval dataset, 10-document fictional corpus, reproducible lexical-baseline benchmark runner, and Recall@k/MRR@k/nDCG@k regression tests.
@@ -78,4 +78,23 @@ These are public synthetic demo credentials. Never reuse them outside the demo.
 
 A provider-neutral OIDC verifier, local Keycloak realm, matching synthetic database fixtures, customer-resource resolver and automated tests are included. See `identity/keycloak/README.md`.
 
-Live Keycloak execution, PostgreSQL identity test results for this revision and hosted-provider lifecycle automation are not yet verified. Do not close Phase 5 until those checks pass and evidence is recorded.
+### Verified Phase 5 evidence
+
+Validated on commit `f9e6030ffd9ab375da8df826cae466171a452480` on `feat/complete-mvp-foundation` (not merged to `main`):
+
+- Backend API/OIDC/authorization suite: **77 passed**.
+- PostgreSQL schema, RLS and identity integration suite: **9 passed**; migrations `0006_identity_customer_access.sql` and `0007_least_privilege_membership_role.sql` applied in CI.
+- Keycloak OIDC provider smoke test: passed. Provider-issued tokens authenticated against the local Keycloak realm and database-backed memberships.
+- Resource authorization: customer Maya can access Maya's resource (200); Maya is denied Arjun's resource (403); the Northstar support agent is denied customer-only resources (403); the BluePeak agent can access its own tenant resource (200) and receives not-found for a Northstar resource (404).
+- OIDC mode disables the demo-login endpoint (404).
+- Membership revocation was applied after token issuance; the same token then received 403, confirming database membership status is checked independently of token validity.
+- Full-stack demo integration, frontend build, PostgreSQL/RLS integration and backend tests all passed in the same revision's PR workflows.
+
+Workflow evidence:
+- [OIDC identity provider integration](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48060140675)
+- [Backend API tests](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48060140609)
+- [PostgreSQL schema and RLS integration](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48060140787)
+- [Full-stack demo integration](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48060140843)
+- [Frontend build](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48060140840)
+
+Phase 5 is implemented and CI-validated for the local Keycloak + PostgreSQL integration. Hosted-provider user provisioning/deprovisioning automation, production IdP configuration, operational monitoring and production security review are not claimed as complete.

@@ -53,10 +53,14 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Database-backed customer-resource resolver and tenant-scoped customer lookup.
 - [x] Cryptographic, role-resolution, membership-negative and resource-authorization tests added.
 - [x] Reproducible local Keycloak realm and synthetic membership fixtures added.
-- [ ] Run PostgreSQL identity lifecycle tests and verify CI on this revision.
-- [ ] Run live Keycloak smoke test, including membership revocation with an otherwise-valid token.
+- [x] Run PostgreSQL identity lifecycle tests: 9 passed, including membership status, tenant status, disabled-user and customer-link checks.
+- [x] Run live Keycloak OIDC smoke test using provider-issued tokens and database-backed synthetic memberships.
+- [x] Verify customer resource allow/deny outcomes across users and tenants (200/403/404 as expected).
+- [x] Verify demo login is unavailable when OIDC is enabled.
+- [x] Revoke an active membership while retaining the already-issued token and verify access is denied.
+- [x] Verify backend/API, PostgreSQL/RLS, frontend, full-stack and OIDC CI workflows pass on commit `f9e6030ffd9ab375da8df826cae466171a452480`.
 
-**Exit:** Provider-backed identity and authorization behavior is reproducible and audited. Implementation assets exist; runtime validation remains open until CI and the live Keycloak smoke test pass.
+**Exit:** Provider-backed identity and authorization behavior is reproducible and audited. Local Keycloak + PostgreSQL integration is validated in CI. Hosted identity-provider provisioning/deprovisioning automation and production IdP operations remain deployment/integration work.
 
 ## Phase 6 — Agentic AI and tool integrations
 - [ ] Implement bounded customer API adapter with field minimization.
