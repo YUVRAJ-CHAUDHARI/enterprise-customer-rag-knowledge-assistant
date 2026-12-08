@@ -61,7 +61,10 @@
           "value": "northstar-demo",
           "temporary": false
         }
-      ]
+      ],
+      "firstName": "Northstar",
+      "lastName": "Agent",
+      "requiredActions": []
     },
     {
       "id": "20000000-0000-4000-8000-000000000002",
@@ -80,7 +83,10 @@
           "value": "maya-demo",
           "temporary": false
         }
-      ]
+      ],
+      "firstName": "Maya",
+      "lastName": "Shah",
+      "requiredActions": []
     },
     {
       "id": "20000000-0000-4000-8000-000000000003",
@@ -99,7 +105,10 @@
           "value": "bluepeak-demo",
           "temporary": false
         }
-      ]
+      ],
+      "firstName": "BluePeak",
+      "lastName": "Agent",
+      "requiredActions": []
     }
   ]
 }

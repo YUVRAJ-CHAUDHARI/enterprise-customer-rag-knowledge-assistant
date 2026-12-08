@@ -89,7 +89,11 @@ jobs:
             if [ "$status" != "200" ]; then
               echo "Keycloak token endpoint returned HTTP $status" >&2
               printf '%s' "$body" | python -c 'import json,sys; d=json.load(sys.stdin); print({k:d.get(k) for k in ("error","error_description") if d.get(k)})' >&2 || true
-              if [ "$attempt" -lt 20 ]; then sleep 2; continue; fi
+              # Retry only transient provider/server responses. A 400 invalid_grant
+              # is a fixture/configuration error and should fail immediately.
+              if [ "$status" = "429" ] || [ "$status" = "000" ] || [ "$status" -ge 500 ]; then
+                if [ "$attempt" -lt 20 ]; then sleep 2; continue; fi
+              fi
               docker compose logs --tail=120 keycloak >&2
               return 1
             fi
