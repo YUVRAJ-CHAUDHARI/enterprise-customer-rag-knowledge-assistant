@@ -238,13 +238,3 @@ export default function App(){
     </main>
   </div>;
 }
-}{estimatedCost.toFixed(4)}</b><small>Requires configured provider rates</small></div>
-        </div>
-        <div className="audit-grid-v2"><div><h3>Agent tool audit trail</h3>{audit.length===0?<p className="empty-v2">No audit events returned.</p>:audit.map((event,i)=><div className="audit-row-v2" key={event.id||i}><b>{event.action}</b><span>{event.tool_name||"—"} · {event.outcome}</span><small>{event.created_at||""}</small></div>)}</div>
-        <div><h3>Prometheus metrics snapshot</h3>{metricsText?<pre className="metrics-v2">{metricsText}</pre>:<p className="empty-v2">Metrics are unavailable for this session or role.</p>}</div></div>
-        <p className="hint-v2">Metrics are process-local and reset on API restart. They are not a durable multi-instance monitoring backend.</p>
-      </section>}
-      <footer className="footer-v2"><ShieldCheck size={14}/> Synthetic portfolio demo · Tenant authorization is enforced by the API · No real customer data</footer>
-    </main>
-  </div>;
-}
