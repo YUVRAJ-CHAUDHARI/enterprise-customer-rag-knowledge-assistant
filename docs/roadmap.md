@@ -71,7 +71,8 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] PostgreSQL approval state and redacted audit trail protected by forced tenant RLS; memory mode only for local demo/test.
 - [x] Authenticated catalog, execution, approval queue, decision and tenant-admin audit endpoints.
 - [x] Unit, API and database RLS/idempotency tests added.
-- [ ] External provider configuration and full CI validation on this branch.
+- [x] Backend API, PostgreSQL/RLS, frontend build, full-stack Compose and Keycloak OIDC CI workflows pass on commit `b0fed4c07d55b54c8a1fbcffa49ffa677a2b459a`.
+- [ ] Configure and live-validate real external customer and ticketing providers; current demo ticket queue is synthetic.
 
 **Exit:** Agent actions are narrow, authorized, auditable and safe to retry. External provider behavior remains environment-dependent.
 
