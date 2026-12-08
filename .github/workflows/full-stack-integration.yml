@@ -33,6 +33,20 @@ jobs:
       - name: Validate Compose configuration
         run: docker compose config -q
       - name: Validate hardened local Compose profile
+        env:
+          POSTGRES_PASSWORD: ci-postgres-secret
+          APP_DB_PASSWORD: ci-runtime-secret
+          WORKER_DB_PASSWORD: ci-worker-secret
+          JWT_SECRET: ci-jwt-secret-long-enough-for-local-ci-validation
+          OIDC_ISSUER: http://localhost:8080/realms/customer-rag
+          OIDC_AUDIENCE: customer-rag-api
+          OIDC_JWKS_URI: http://keycloak:8080/realms/customer-rag/protocol/openid-connect/certs
+          OIDC_PROVIDER_ID: keycloak-local
+          VITE_OIDC_AUTHORITY: http://localhost:8080/realms/customer-rag
+          VITE_OIDC_CLIENT_ID: customer-rag-api
+          VITE_OIDC_REDIRECT_URI: https://localhost:8443/auth/callback
+          VITE_OIDC_POST_LOGOUT_REDIRECT_URI: https://localhost:8443/
+          KEYCLOAK_ADMIN_PASSWORD: ci-keycloak-secret
         run: docker compose -f docker-compose.yml -f docker-compose.hardened.yml config -q
       - name: Build production frontend image
         run: docker build --target production -t enterprise-rag-web:ci ./frontend
