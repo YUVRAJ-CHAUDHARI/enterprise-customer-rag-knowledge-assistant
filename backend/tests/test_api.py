@@ -175,3 +175,19 @@ def test_request_id_is_returned_and_untrusted_value_is_replaced():
     assert rejected.status_code == 200
     assert rejected.headers["X-Request-ID"] != "contains spaces"
     assert len(rejected.headers["X-Request-ID"]) <= 64
+
+
+def test_authenticated_profile_returns_server_resolved_identity():
+    headers = login("agent@northstar.demo", "northstar-demo")
+    response = client.get("/auth/me", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["email"] == "agent@northstar.demo"
+    assert response.json()["role"] == "support_agent"
+    assert response.json()["tenant_id"]
+
+
+def test_internal_metrics_endpoint_has_no_customer_labels():
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert "app_http_requests_total" in response.text
+    assert "customer-maya" not in response.text

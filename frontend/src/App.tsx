@@ -1,4 +1,4 @@
-import {useEffect, useState, type FormEvent} from "react";
+import {useEffect, useRef, useState, type FormEvent} from "react";
 import {oidcManager} from "./oidc";
 import {Activity, AlertCircle, BookOpen, Bot, Check, ChevronRight, CircleHelp, FileText, Headphones, LayoutDashboard, LifeBuoy, LockKeyhole, LogOut, MessageSquare, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Ticket, Trash2, Upload, UserRound, Users, X} from "lucide-react";
 
@@ -39,6 +39,7 @@ function sumMetric(text:string, name:string):number {
 export default function App(){
   const [token,setToken]=useState("");
   const [oidcSession,setOidcSession]=useState(false);
+  const oidcBootstrapStarted=useRef(false);
   const [profile,setProfile]=useState<Profile|null>(null);
   const [email,setEmail]=useState("agent@northstar.demo");
   const [password,setPassword]=useState("northstar-demo");
@@ -75,7 +76,8 @@ export default function App(){
   }
 
   useEffect(()=>{
-    if(!oidcManager)return;
+    if(!oidcManager||oidcBootstrapStarted.current)return;
+    oidcBootstrapStarted.current=true;
     let active=true;
     (async()=>{
       try{

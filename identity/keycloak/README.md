@@ -20,7 +20,7 @@ Synthetic fixtures only. The browser uses Authorization Code + PKCE (S256). Dire
    VITE_OIDC_POST_LOGOUT_REDIRECT_URI=http://localhost:5173/
    ```
 5. Rebuild/restart API and frontend: `docker compose up -d --build api web`.
-6. Open `http://localhost:5173` and choose Continue with single sign-on. The browser client uses Authorization Code + PKCE with S256 and stores OIDC user state in sessionStorage. The access token remains in application memory.
+6. Open `http://localhost:5173` and choose Continue with single sign-on. The browser client uses Authorization Code + PKCE with S256 and stores OIDC user state, including the access token, in sessionStorage (not localStorage).
 7. For the hardened local profile, set the authority/redirect URLs to `https://localhost:8443`, then start Compose with the `identity` profile. Keycloak is published only on loopback at port 8080 so the browser can reach the local issuer.
 
 Users: `agent@northstar.demo` / `northstar-demo`; `maya@northstar.demo` / `maya-demo`; `agent@bluepeak.demo` / `bluepeak-demo`.

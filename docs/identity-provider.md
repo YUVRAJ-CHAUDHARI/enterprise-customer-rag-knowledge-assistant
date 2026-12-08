@@ -71,7 +71,7 @@ The repository's automated cryptographic tests use generated signing keys and mo
 
 ## Browser Authorization Code + PKCE
 
-The React client optionally uses `oidc-client-ts` when `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID` are set. It requests Authorization Code (`response_type=code`), uses the library's S256 PKCE handling, accepts the redirect at `/auth/callback`, and uses API `GET /auth/me` to obtain the database-resolved application role and tenant. OIDC user state is stored in browser sessionStorage; the access token remains in application memory and is not written to localStorage.
+The React client optionally uses `oidc-client-ts` when `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID` are set. It requests Authorization Code (`response_type=code`), uses the library's S256 PKCE handling, accepts the redirect at `/auth/callback`, and uses API `GET /auth/me` to obtain the database-resolved application role and tenant. OIDC user state, including the access token, is stored in browser sessionStorage (not localStorage); the React application also holds the active access token in memory. This reduces persistence across browser restarts but does not protect against same-origin XSS.
 
 Required frontend build variables:
 - `VITE_OIDC_AUTHORITY`: exact realm issuer URL.

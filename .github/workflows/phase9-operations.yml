@@ -35,9 +35,9 @@ jobs:
       - name: Validate shell scripts
         run: bash -n scripts/backup-postgres.sh scripts/restore-postgres.sh scripts/phase9-backup-restore-smoke.sh
       - name: Validate Prometheus configuration
-        run: docker run --rm -v "$PWD/observability:/etc/prometheus:ro" prom/prometheus:v3.2.1 promtool check config /etc/prometheus/prometheus.yml
+        run: docker run --rm --entrypoint promtool -v "$PWD/observability:/etc/prometheus:ro" prom/prometheus:v3.2.1 check config /etc/prometheus/prometheus.yml
       - name: Validate alert rules
-        run: docker run --rm -v "$PWD/observability:/etc/prometheus:ro" prom/prometheus:v3.2.1 promtool check rules /etc/prometheus/alerts.yml
+        run: docker run --rm --entrypoint promtool -v "$PWD/observability:/etc/prometheus:ro" prom/prometheus:v3.2.1 check rules /etc/prometheus/alerts.yml
       - name: Build production frontend
         run: docker build --target production -t enterprise-rag-web:phase9 ./frontend
       - name: Exercise encrypted PostgreSQL backup and restore
