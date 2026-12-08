@@ -84,7 +84,7 @@ export default function App(){
     finally{setBusy(false);}
   }
 
-  function logout(){setToken("");setProfile(null);setCustomer(null);setDocuments([]);setApprovals([]);setTickets([]);setAudit([]);setMetricsText("");setPage("overview");setNotice("");setError("");}
+  function logout(){setToken("");setProfile(null);setCustomer(null);setCustomerId("customer-maya");setDocuments([]);setApprovals([]);setTickets([]);setAudit([]);setMetricsText("");setMessages([{role:"assistant",text:"Welcome. Ask a product or troubleshooting question and I will show the evidence and workflow outcome returned by the API."}]);setQuestion("");setFile(null);setPage("overview");setNotice("");setError("");}
   async function refresh(){
     if(!token||!profile)return;setBusy(true);setError("");
     try{await loadWorkspace(token,profile.role);setNotice("Workspace data refreshed.");}
@@ -162,7 +162,7 @@ export default function App(){
       <div className="tenant-v2"><div className="tenant-avatar-v2">N</div><div><b>Northstar Cloud</b><small>Tenant workspace</small></div></div>
       <p className="nav-heading-v2">WORKSPACE</p>
       <nav aria-label="Workspace navigation">{nav("overview",<LayoutDashboard/>)}{nav("conversations",<MessageSquare/>)}{nav("knowledge",<BookOpen/>)}{nav("customers",<Users/>)}{nav("escalations",<Ticket/>)}{nav("approvals",<ShieldCheck/>)}</nav>
-      <p className="nav-heading-v2">GOVERNANCE</p><nav aria-label="Governance navigation">{nav("audit",<Activity/>)}</nav>
+      <p className="nav-heading-v2">GOVERNANCE</p><nav aria-label="Governance navigation">{profile?.role==="tenant_admin"&&nav("audit",<Activity/>)}</nav>
       <div className="profile-v2"><div className="profile-avatar-v2"><UserRound size={16}/></div><div><b>{profile?.email}</b><small>{profile?.role} · authenticated</small></div><button aria-label="Sign out" title="Sign out" onClick={logout}><LogOut size={16}/></button></div>
     </aside>
     <main className="workspace-main-v2">
