@@ -12,7 +12,7 @@ try {
   await mkdir("artifacts", { recursive: true });
   await page.screenshot({ path: "artifacts/enterprise-workspace-desktop.png", fullPage: true });
 
-  await page.getByRole("button", { name: "Conversations" }).click();
+  await page.getByRole("button", { name: "Conversations", exact: true }).click();
   await page.getByLabel("Follow-up question").fill("How do I enable SSO for my workspace?");
   await page.getByRole("button", { name: "Send" }).click();
   await page.getByText("SOURCE EVIDENCE").waitFor({ timeout: 20000 });
