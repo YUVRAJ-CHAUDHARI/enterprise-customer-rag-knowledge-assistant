@@ -49,6 +49,10 @@ jobs:
         run: docker compose -f docker-compose.yml -f docker-compose.hardened.yml --profile monitoring config -q
       - name: Validate shell scripts
         run: bash -n scripts/backup-postgres.sh scripts/restore-postgres.sh scripts/phase9-backup-restore-smoke.sh
+      - name: Validate Caddy ingress configuration
+        run: docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Validate Grafana dashboard JSON
+        run: python -m json.tool observability/grafana/dashboards/enterprise-rag.json >/dev/null
       - name: Validate Prometheus configuration
         run: docker run --rm --entrypoint promtool -v "$PWD/observability:/etc/prometheus:ro" prom/prometheus:v3.2.1 check config /etc/prometheus/prometheus.yml
       - name: Validate alert rules
@@ -60,3 +64,38 @@ jobs:
       - name: Stop database
         if: always()
         run: docker compose down -v
+      - name: Configure hardened local runtime
+        run: |
+          cat > .env <<'EOF'
+          APP_ENV=production
+          POSTGRES_PASSWORD=ci-postgres-strong-local-secret
+          APP_DB_PASSWORD=ci-runtime-strong-local-secret
+          WORKER_DB_PASSWORD=ci-worker-strong-local-secret
+          JWT_SECRET=ci-jwt-signing-secret-long-enough-for-local-test
+          OIDC_ISSUER=http://localhost:8080/realms/customer-rag
+          OIDC_AUDIENCE=customer-rag-api
+          OIDC_JWKS_URI=http://keycloak:8080/realms/customer-rag/protocol/openid-connect/certs
+          OIDC_PROVIDER_ID=keycloak-local
+          OIDC_TENANT_CLAIM=tenant_slug
+          KEYCLOAK_ADMIN_USERNAME=admin
+          KEYCLOAK_ADMIN_PASSWORD=ci-keycloak-strong-secret
+          VITE_OIDC_AUTHORITY=http://localhost:8080/realms/customer-rag
+          VITE_OIDC_CLIENT_ID=customer-rag-api
+          VITE_OIDC_REDIRECT_URI=https://localhost:8443/auth/callback
+          VITE_OIDC_POST_LOGOUT_REDIRECT_URI=https://localhost:8443/
+          GRAFANA_ADMIN_PASSWORD=ci-grafana-strong-secret
+          EOF
+      - name: Start hardened local stack with TLS ingress
+        run: docker compose --profile identity -f docker-compose.yml -f docker-compose.hardened.yml up -d --build
+      - name: Verify hardened ingress and network boundaries
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --insecure --fail --silent https://localhost:8443/healthz >/dev/null; then break; fi
+            sleep 3
+          done
+          curl --insecure --fail https://localhost:8443/api/health
+          test "$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' https://localhost:8443/api/metrics)" = "404"
+          docker compose -f docker-compose.yml -f docker-compose.hardened.yml config --format json | python -c 'import json,sys; d=json.load(sys.stdin); assert not d["services"]["db"].get("ports"); assert not d["services"]["api"].get("ports"); assert not d["services"]["web"].get("ports"); p=d["services"]["ingress"]["ports"]; assert any(x.get("host_ip")=="127.0.0.1" and x.get("published")=="8443" for x in p); print("Hardened ingress/network boundary checks passed")'
+      - name: Stop hardened stack
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.hardened.yml down -v
