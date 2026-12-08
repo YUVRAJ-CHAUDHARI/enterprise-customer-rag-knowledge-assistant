@@ -48,7 +48,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: enterprise-ui-screenshots
-          path: frontend/artifacts/*.png
+          path: frontend/artifacts/*
           if-no-files-found: error
       - name: Stop stack
         if: always()
