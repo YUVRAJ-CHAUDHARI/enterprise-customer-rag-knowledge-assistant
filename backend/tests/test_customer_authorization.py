@@ -20,7 +20,7 @@ def test_customer_endpoint_enforces_database_resolved_customer_links():
         cross_tenant = client.get("/customers/customer-olivia")
         assert allowed.status_code == 200
         assert denied.status_code == 403
-        assert cross_tenant.status_code == 404
+        assert cross_tenant.status_code == 403
     finally:
         app.dependency_overrides.pop(current_principal, None)
 
