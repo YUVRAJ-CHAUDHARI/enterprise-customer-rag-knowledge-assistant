@@ -164,3 +164,14 @@ def test_ticket_queue_is_tenant_scoped_and_support_only():
     assert len(client.get("/tickets", headers=northstar).json()["tickets"]) == 1
     assert client.get("/tickets", headers=bluepeak).json()["tickets"] == []
     assert client.get("/tickets", headers=customer).status_code == 403
+
+
+
+def test_request_id_is_returned_and_untrusted_value_is_replaced():
+    accepted = client.get("/health", headers={"X-Request-ID": "portfolio-smoke-123"})
+    assert accepted.status_code == 200
+    assert accepted.headers["X-Request-ID"] == "portfolio-smoke-123"
+    rejected = client.get("/health", headers={"X-Request-ID": "contains spaces"})
+    assert rejected.status_code == 200
+    assert rejected.headers["X-Request-ID"] != "contains spaces"
+    assert len(rejected.headers["X-Request-ID"]) <= 64

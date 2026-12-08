@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { mkdir } from "node:fs/promises";
 
 const browser = await chromium.launch({ headless: true });
 try {
@@ -8,6 +9,8 @@ try {
   await page.getByLabel("Password").fill("northstar-demo");
   await page.getByRole("button", { name: "Open support workspace" }).click();
   await page.getByRole("heading", { name: "Overview" }).waitFor({ timeout: 15000 });
+  await mkdir("artifacts", { recursive: true });
+  await page.screenshot({ path: "artifacts/enterprise-workspace-desktop.png", fullPage: true });
 
   await page.getByRole("button", { name: "Conversations" }).click();
   await page.getByLabel("Follow-up question").fill("How do I enable SSO for my workspace?");
@@ -24,6 +27,9 @@ try {
   }
   await mobileNavigation.click();
   await page.getByRole("heading", { name: "Support conversation" }).waitFor();
+  await page.screenshot({ path: "artifacts/enterprise-workspace-mobile.png", fullPage: true });
+  const dimensions = await page.evaluate(() => ({width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth}));
+  if (dimensions.scrollWidth > dimensions.width) throw new Error("Mobile layout has horizontal overflow.");
   console.log("Chromium workspace smoke test passed: login, chat citations, knowledge view, mobile navigation.");
 } finally {
   await browser.close();

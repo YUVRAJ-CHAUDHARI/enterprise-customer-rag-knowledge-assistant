@@ -44,6 +44,12 @@ jobs:
         run: cd frontend && npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: Verify enterprise workspace in Chromium
         run: cd frontend && node e2e/smoke.mjs
+      - name: Upload genuine UI screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: enterprise-ui-screenshots
+          path: frontend/artifacts/*.png
+          if-no-files-found: error
       - name: Stop stack
         if: always()
         run: docker compose down -v
