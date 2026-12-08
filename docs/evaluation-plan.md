@@ -75,3 +75,8 @@ The API emits a validated `X-Request-ID` (or generates one), structured request 
 ## Answer-grounding regression benchmark
 
 backend/eval/answer_grounding_golden.json and backend/eval/run_quality_benchmark.py provide a deterministic synthetic check for cited-evidence lexical coverage, including supported and unsupported claims and empty-evidence abstention. CI requires all fixture expectations to pass and records dataset version, evaluator method, configuration, Python version and evaluation timestamp. This remains a lexical screening heuristic—not semantic entailment, human review, or a measured production faithfulness score.
+
+
+## Distributed tracing
+
+Optional OpenTelemetry spans cover inbound HTTP requests, RAG workflows and retrieval. Enable the backend observability extra and set OTEL_EXPORTER_OTLP_TRACES_ENDPOINT to a collector OTLP/HTTP traces endpoint. The service name defaults to enterprise-customer-rag-assistant and can be overridden with OTEL_SERVICE_NAME. Span attributes intentionally omit tenant IDs, user IDs, raw questions, prompts, customer records and document content. Without an endpoint, tracing remains a no-op. The built-in metrics registry remains process-local; deploy a Prometheus-compatible collector and durable backend before multi-replica production use.

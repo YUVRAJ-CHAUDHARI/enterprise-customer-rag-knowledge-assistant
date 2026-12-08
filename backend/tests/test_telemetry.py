@@ -30,3 +30,21 @@ def test_cost_estimator_uses_configured_rates(monkeypatch):
 def test_invalid_cost_configuration_returns_zero(monkeypatch):
     monkeypatch.setenv("LLM_INPUT_COST_PER_1K_USD", "invalid")
     assert estimate_llm_cost(100, 100) == 0.0
+
+
+
+def test_http_latency_histogram_exposes_cumulative_buckets():
+    registry = MetricsRegistry()
+    registry.observe_http("GET", "/health", 200, 0.02)
+    registry.observe_http("GET", "/health", 200, 0.4)
+    output = registry.render_prometheus()
+    assert 'app_http_request_duration_seconds_bucket{method="GET",route="/health",status="200",le="0.025"} 1' in output
+    assert 'app_http_request_duration_seconds_bucket{method="GET",route="/health",status="200",le="+Inf"} 2' in output
+
+
+def test_tracing_is_disabled_without_explicit_endpoint(monkeypatch):
+    from app.telemetry import configure_tracing, traced_span
+    monkeypatch.delenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", raising=False)
+    assert configure_tracing() is False
+    with traced_span("test.span", {"test.name": "telemetry"}) as span:
+        assert span is None or hasattr(span, "set_attribute")

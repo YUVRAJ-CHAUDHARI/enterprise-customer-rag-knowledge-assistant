@@ -12,7 +12,9 @@ from .rag import answer
 from .orchestration import run_rag_workflow
 from .security import current_principal, demo_auth_enabled, issue_token
 from .agent_tools import ApprovalDecision, ToolRequest, tool_service
-from .telemetry import log_request, metrics
+from .telemetry import configure_tracing, log_request, metrics, traced_span
+
+configure_tracing()
 
 app = FastAPI(title="Customer Support Knowledge Assistant API", version="0.3.0",
               description="Synthetic-data demo API with optional PostgreSQL/pgvector knowledge persistence.")
@@ -34,10 +36,16 @@ async def observe_http_requests(request, call_next):
     started = time.perf_counter()
     status_code = 500
     try:
-        response = await call_next(request)
-        status_code = response.status_code
-        response.headers["X-Request-ID"] = request_id
-        return response
+        with traced_span("http.server", {"http.request.method": request.method, "app.request_id": request_id}) as span:
+            response = await call_next(request)
+            status_code = response.status_code
+            response.headers["X-Request-ID"] = request_id
+            route_obj = request.scope.get("route")
+            route = getattr(route_obj, "path", "/unmatched")
+            if span is not None:
+                span.set_attribute("http.route", route if isinstance(route, str) else "/unmatched")
+                span.set_attribute("http.response.status_code", status_code)
+            return response
     finally:
         duration = time.perf_counter() - started
         route_obj = request.scope.get("route")

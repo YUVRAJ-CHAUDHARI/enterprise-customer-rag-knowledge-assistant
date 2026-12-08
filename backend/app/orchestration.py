@@ -9,7 +9,7 @@ from langgraph.graph import END, START, StateGraph
 from .knowledge.pipeline import knowledge_pipeline
 from .knowledge.evaluation import evaluate_claim_support
 from .rag import answer as legacy_answer
-from .telemetry import metrics, record_llm_result
+from .telemetry import metrics, record_llm_result, traced_span
 
 
 INJECTION_PATTERNS = (
@@ -174,10 +174,13 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
     def retrieve(state: RAGState) -> dict:
         attempts = state.get("retrieval_attempts", 0) + 1
         try:
-            hits = store.search(
-                state["tenant_id"], state["question"], limit=12,
-                role_code=state.get("role_code", "support_agent"),
-            )
+            with traced_span("rag.retrieval", {"rag.role": state.get("role_code", "support_agent")}) as span:
+                hits = store.search(
+                    state["tenant_id"], state["question"], limit=12,
+                    role_code=state.get("role_code", "support_agent"),
+                )
+                if span is not None:
+                    span.set_attribute("rag.retrieval.result_count", len(hits))
             metrics.observe_workflow("retrieval", "success")
             return {
                 "hits": hits, "retrieval_attempts": attempts,
@@ -366,13 +369,17 @@ def build_rag_graph(pipeline=None, demo_answer_fn=None):
 def run_rag_workflow(question: str, tenant_id: str, role_code: str = "support_agent",
                      pipeline=None, demo_answer_fn=None) -> dict[str, Any]:
     graph = build_rag_graph(pipeline=pipeline, demo_answer_fn=demo_answer_fn)
-    state = graph.invoke({
-        "question": question,
-        "tenant_id": tenant_id,
-        "role_code": role_code,
-        "retrieval_attempts": 0,
-        "hits": [],
-    })
+    with traced_span("rag.workflow", {"rag.role": role_code}) as span:
+        state = graph.invoke({
+            "question": question,
+            "tenant_id": tenant_id,
+            "role_code": role_code,
+            "retrieval_attempts": 0,
+            "hits": [],
+        })
+        if span is not None:
+            span.set_attribute("rag.workflow.name", str(state.get("result", {}).get("workflow") or "unknown"))
+            span.set_attribute("rag.workflow.abstained", bool(state.get("result", {}).get("abstained")))
     final_result = state["result"]
     metrics.observe_workflow(
         str(final_result.get("workflow") or "unknown"),
