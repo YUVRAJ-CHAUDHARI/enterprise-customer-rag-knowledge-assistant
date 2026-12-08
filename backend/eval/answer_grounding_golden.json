@@ -1,0 +1,69 @@
+{
+  "version": "answer-grounding-v1",
+  "method": "lexical_overlap_heuristic",
+  "description": "Deterministic synthetic answer-to-citation support cases. Regression screen, not semantic entailment.",
+  "cases": [
+    {
+      "id": "supported-sso-settings",
+      "answer": "Open Admin settings. Enable SSO from the security settings page.",
+      "evidence": [
+        "Open Admin settings and enable SSO using the security settings page."
+      ],
+      "expected_supported": true
+    },
+    {
+      "id": "supported-saml-validation",
+      "answer": "Verify the ACS URL and signing certificate.",
+      "evidence": [
+        "For SAML validation, verify the ACS URL and signing certificate before testing the connection."
+      ],
+      "expected_supported": true
+    },
+    {
+      "id": "supported-worker-restart",
+      "answer": "Restart the worker after updating the connection string.",
+      "evidence": [
+        "After updating the connection string, restart the worker to apply the change."
+      ],
+      "expected_supported": true
+    },
+    {
+      "id": "supported-export-policy",
+      "answer": "Enable export controls in Admin settings.",
+      "evidence": [
+        "Export controls can be enabled from Admin settings."
+      ],
+      "expected_supported": true
+    },
+    {
+      "id": "unsupported-launch-date",
+      "answer": "The product launches next Tuesday.",
+      "evidence": [
+        "Open Admin settings and enable SSO using the security settings page."
+      ],
+      "expected_supported": false
+    },
+    {
+      "id": "unsupported-refund-promise",
+      "answer": "Refunds are automatically issued within 48 hours.",
+      "evidence": [
+        "Refund requests are reviewed by the billing support team."
+      ],
+      "expected_supported": false
+    },
+    {
+      "id": "unsupported-uptime-claim",
+      "answer": "The API guarantees 99.999% uptime.",
+      "evidence": [
+        "The API supports OAuth and API key authentication."
+      ],
+      "expected_supported": false
+    },
+    {
+      "id": "unsupported-no-evidence",
+      "answer": "The mobile application supports biometric login.",
+      "evidence": [],
+      "expected_supported": false
+    }
+  ]
+}

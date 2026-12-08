@@ -32,3 +32,5 @@ jobs:
         run: pytest -q
       - name: Run synthetic retrieval benchmark
         run: python eval/run_retrieval_benchmark.py
+      - name: Run answer grounding regression benchmark
+        run: python eval/run_quality_benchmark.py

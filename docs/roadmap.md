@@ -77,8 +77,9 @@ Build a credible showcase in verified increments. **Documented** means the desig
 
 ## Phase 7 — Evaluation, observability and governance
 - [x] Build and version 125 synthetic evaluation cases and a 10-document fictional corpus.
-- [ ] Extend beyond the lexical retrieval baseline to answer, grounding, workflow and security benchmarks.
-- [x] Add request correlation IDs, structured redacted request logs, process-local HTTP metrics, RAG outcome counters, and configured LLM token/cost metrics (cost rates default to zero until configured).
+- [x] Extend evaluation beyond retrieval with a versioned deterministic answer-grounding benchmark; retain citation, abstention, workflow, agent-tool and security regression tests. Semantic entailment and human-reviewed faithfulness remain pending.
+- [x] Add request correlation IDs, structured redacted request logs, process-local HTTP latency/request metrics, RAG outcome counters, and configurable LLM token/cost metrics (cost rates default to zero until configured).
+- [ ] Add distributed tracing, durable multi-instance metrics storage, dashboards and alert delivery.
 - [ ] Add CI quality/security gates.
 - [ ] Publish measured results with model/dataset/configuration metadata.
 
@@ -86,10 +87,11 @@ Build a credible showcase in verified increments. **Documented** means the desig
 
 ## Phase 8 — Enterprise UI and user experience
 - [x] Initial React/TypeScript synthetic support console.
-- [ ] Complete knowledge management, citations and escalation views.
-- [ ] Add workflow state, confidence and abstention UX.
+- [x] Complete tenant-scoped knowledge upload/list/delete, citation views, customer context and escalation queue views.
+- [x] Add workflow state, claim-support status and abstention UX without fabricating numeric confidence scores.
 - [ ] Capture genuine screenshots and short demo recording.
-- [ ] Validate accessibility and responsive layouts.
+- [x] Implement semantic controls, accessible labels/status announcements and responsive layout breakpoints.
+- [ ] Complete manual keyboard, screen-reader and viewport validation.
 
 **Exit:** The demo exposes the implemented workflow clearly and reproducibly.
 

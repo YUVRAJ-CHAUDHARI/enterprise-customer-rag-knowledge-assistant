@@ -70,3 +70,8 @@ Correlation ID; pseudonymous tenant reference; role/request class; workflow stat
 ## Implemented telemetry baseline
 
 The API emits a validated `X-Request-ID` (or generates one), structured request logs using route templates rather than raw URL paths, and process-local Prometheus text metrics. The authenticated `GET /ops/metrics` endpoint is restricted to tenant administrators. LLM provider usage is captured when the provider returns token usage fields; estimated USD cost is computed only when input/output per-1K rates are configured. Metrics are process-local and reset on restart; they are not a durable multi-replica monitoring backend.
+
+
+## Answer-grounding regression benchmark
+
+backend/eval/answer_grounding_golden.json and backend/eval/run_quality_benchmark.py provide a deterministic synthetic check for cited-evidence lexical coverage, including supported and unsupported claims and empty-evidence abstention. CI requires all fixture expectations to pass and records dataset version, evaluator method, configuration, Python version and evaluation timestamp. This remains a lexical screening heuristic—not semantic entailment, human review, or a measured production faithfulness score.
