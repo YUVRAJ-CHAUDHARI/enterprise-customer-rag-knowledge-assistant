@@ -82,8 +82,8 @@ The status table below distinguishes implemented, CI-validated, and externally u
 | OIDC JWT validation and DB membership resolution | Implemented behind provider configuration; real IdP integration pending |
 | Retention and physical purge worker | Implemented; object-version lifecycle and legal-hold policy remain infrastructure responsibilities |
 | React UI and synthetic demo | Implemented in the feature branch; not production-ready |
-| Latest verified remediation CI | Backend 123 tests passed; PostgreSQL/RLS passed; frontend build and browser smoke passed; dependency audit reported no known Python vulnerabilities and 0 frontend vulnerabilities. See [GitHub Actions](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions) for current-head reruns |
-| Retrieval and semantic-evaluation tests | Added; latest-head CI result pending |
+| Latest verified remediation CI | Backend 123 tests passed; PostgreSQL/RLS, frontend build, Chromium browser smoke, OIDC and local-operations workflows passed; dependency audit reported no known Python vulnerabilities and 0 frontend vulnerabilities. Semantic NLI benchmark is running separately. See [GitHub Actions](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions) for current-head evidence |
+| Retrieval and semantic-evaluation tests | 123 backend tests passed; standalone NLI model benchmark running separately |
 | Measured retrieval/answer evaluation results | Not published; current golden fixture is a small smoke set |
 
 **Important:** A schema and design documents do not make this a completed or production-ready application. Features will be marked implemented only after code and relevant tests exist. Metrics are targets until measured.
