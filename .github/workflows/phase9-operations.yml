@@ -86,7 +86,12 @@ jobs:
           GRAFANA_ADMIN_PASSWORD=ci-grafana-strong-secret
           EOF
       - name: Start hardened local stack with TLS ingress
-        run: docker compose --profile identity -f docker-compose.yml -f docker-compose.hardened.yml up -d --build
+        run: docker compose --profile identity -f docker-compose.yml -f docker-compose.hardened.yml up -d --build --wait --wait-timeout 240
+      - name: Collect hardened stack diagnostics
+        if: failure()
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.hardened.yml ps -a
+          docker compose -f docker-compose.yml -f docker-compose.hardened.yml logs --no-color --tail=200 web api ingress db keycloak || true
       - name: Verify hardened ingress and network boundaries
         run: |
           for attempt in $(seq 1 60); do

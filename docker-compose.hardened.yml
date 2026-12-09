@@ -71,6 +71,9 @@ services:
     pids_limit: 300
 
   web:
+    # Nginx listens on an unprivileged port; run it as its image's nginx UID
+    # so it does not need SETUID/SETGID capabilities in the hardened profile.
+    user: "101:101"
     build:
       context: ./frontend
       target: production
@@ -90,9 +93,9 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /var/cache/nginx:rw,noexec,nosuid,size=16m
-      - /var/run:rw,noexec,nosuid,size=4m
-      - /tmp:rw,noexec,nosuid,size=8m
+      - /var/cache/nginx:rw,noexec,nosuid,size=16m,uid=101,gid=101
+      - /var/run:rw,noexec,nosuid,size=4m,uid=101,gid=101
+      - /tmp:rw,noexec,nosuid,size=8m,uid=101,gid=101
     pids_limit: 100
 
   keycloak:

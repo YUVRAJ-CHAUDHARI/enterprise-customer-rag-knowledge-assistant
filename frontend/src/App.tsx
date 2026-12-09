@@ -39,7 +39,7 @@ function sumMetric(text:string, name:string):number {
 export default function App(){
   const [token,setToken]=useState("");
   const [oidcSession,setOidcSession]=useState(false);
-  const oidcBootstrapStarted=useRef(false);
+  const oidcBootstrapPromise=useRef<Promise<void>|null>(null);
   const [profile,setProfile]=useState<Profile|null>(null);
   const [email,setEmail]=useState("agent@northstar.demo");
   const [password,setPassword]=useState("northstar-demo");
@@ -76,22 +76,22 @@ export default function App(){
   }
 
   useEffect(()=>{
-    if(!oidcManager||oidcBootstrapStarted.current)return;
-    oidcBootstrapStarted.current=true;
-    let active=true;
-    (async()=>{
-      try{
-        const isCallback=window.location.pathname==="/auth/callback";
-        const user=isCallback?await oidcManager.signinCallback():await oidcManager.getUser();
-        if(isCallback)window.history.replaceState({},document.title,"/");
-        if(!active||!user||user.expired)return;
-        const me=await callApi("/auth/me",user.access_token);
-        if(!active)return;
-        setToken(user.access_token);setProfile(me);setOidcSession(true);setPage("overview");
-        await loadWorkspace(user.access_token,me.role);
-      }catch(err){if(active)setError(err instanceof Error?err.message:"Single sign-on failed.");}
-    })();
-    return ()=>{active=false;};
+    if(!oidcManager)return;
+    // React StrictMode replays effects during development. Share one bootstrap
+    // promise instead of cancelling the first run and suppressing the replay.
+    if(!oidcBootstrapPromise.current){
+      oidcBootstrapPromise.current=(async()=>{
+        try{
+          const isCallback=window.location.pathname==="/auth/callback";
+          const user=isCallback?await oidcManager.signinCallback():await oidcManager.getUser();
+          if(isCallback)window.history.replaceState({},document.title,"/");
+          if(!user||user.expired)return;
+          const me=await callApi("/auth/me",user.access_token);
+          setToken(user.access_token);setProfile(me);setOidcSession(true);setPage("overview");
+          await loadWorkspace(user.access_token,me.role);
+        }catch(err){setError(err instanceof Error?err.message:"Single sign-on failed.");}
+      })();
+    }
   },[]);
 
   async function login(event:FormEvent){
