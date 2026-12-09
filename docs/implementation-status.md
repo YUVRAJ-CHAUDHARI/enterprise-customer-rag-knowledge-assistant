@@ -1,6 +1,6 @@
 # Implementation Status
 
-This page reports the implementation on `feat/complete-mvp-foundation`. Code presence, CI coverage, external-service validation and production readiness are separate claims.
+This page reports the implementation on `feat/enterprise-readiness-remediation`, based on `feat/complete-mvp-foundation`. Code presence, CI coverage, external-service validation and production readiness are separate claims.
 
 ## Implemented foundations
 
@@ -98,3 +98,16 @@ Workflow evidence:
 - [Frontend build](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48060140840)
 
 Phase 5 is implemented and CI-validated for the local Keycloak + PostgreSQL integration. Hosted-provider user provisioning/deprovisioning automation, production IdP configuration, operational monitoring and production security review are not claimed as complete.
+
+
+## Enterprise-readiness remediation branch
+
+The remediation branch adds the following changes; verify the latest branch-head workflows before treating them as validated:
+
+- All ticket creation through POST /tickets and the governed agent-tool endpoint now uses the same tenant-admin approval, idempotency and redacted-audit workflow. Ticket queue reads are tenant-scoped and use PostgreSQL when configured; the in-memory adapter is limited to local development/test.
+- Explicit sparse, dense and hybrid retrieval modes are available to the evaluation pipeline. Dense evaluation can fail closed when embeddings are not configured; reranker evaluation can require an explicit RERANKER_MODEL.
+- A configured PostgreSQL + pgvector benchmark runner measures sparse/dense/hybrid retrieval with and without cross-encoder reranking. It requires a dedicated synthetic tenant, OPENAI_API_KEY and RERANKER_MODEL. It has not been run against a configured provider/database in this repository's CI.
+- A local NLI cross-encoder evaluator and synthetic faithfulness golden set are included. This is a model-assisted screening benchmark, not human-reviewed domain evaluation.
+- Worker retry/permanent-failure behavior, object-store encryption and cleanup, and retention recovery have dedicated unit tests.
+- Demo access-token expiry is tested. Browser OIDC state is held in sessionStorage, automatic silent renewal is disabled, and the browser smoke test verifies logout clears the local OIDC session. Refresh-token rotation/revocation is not implemented in V1; reauthentication is required at expiry. Database membership revocation is separately validated by the identity integration suite.
+- Manual keyboard/screen-reader/viewport validation, live S3/KMS/ClamAV/provider acceptance, workstation recovery and production security review remain external acceptance tasks.
