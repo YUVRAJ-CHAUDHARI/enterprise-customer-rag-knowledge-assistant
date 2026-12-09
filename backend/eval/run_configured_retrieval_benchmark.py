@@ -9,7 +9,10 @@ from pathlib import Path
 from docx import Document
 
 from app.database import engine
-from app.knowledge.embeddings import (\n    LocalSentenceTransformerEmbeddingProvider,\n    OpenAIEmbeddingProvider,\n)
+from app.knowledge.embeddings import (
+    LocalSentenceTransformerEmbeddingProvider,
+    OpenAIEmbeddingProvider,
+)
 from app.knowledge.evaluation import evaluate_retrieval
 from app.knowledge.pipeline import KnowledgePipeline
 from app.knowledge.postgres_store import PostgresKnowledgeStore
