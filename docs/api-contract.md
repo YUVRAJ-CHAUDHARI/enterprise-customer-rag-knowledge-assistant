@@ -8,7 +8,11 @@ Base URL: `http://localhost:8000`
 | POST | `/auth/demo-login` | No | Issue a short-lived demo bearer token |
 | POST | `/chat` | Bearer | Tenant-scoped retrieval, answer and citations |
 | GET | `/customers/{customer_id}` | Bearer | Authorized customer context |
-| POST | `/tickets` | Bearer + Idempotency-Key | Submit a customer-scoped escalation for approval (202) |\n| GET | `/tickets` | Bearer | List completed tickets in the authenticated tenant |\n| POST | `/agent/tools/execute` | Bearer + Idempotency-Key | Submit allow-listed agent actions, including ticket creation |\n| GET | `/agent/approvals` | Bearer | List tenant approval requests |\n| POST | `/agent/approvals/{approval_id}/decision` | Tenant-admin Bearer | Approve/reject a request; requester cannot approve own action |
+| POST | `/tickets` | Bearer + Idempotency-Key | Submit a customer-scoped escalation for approval (202) |
+| GET | `/tickets` | Bearer | List completed tickets in the authenticated tenant |
+| POST | `/agent/tools/execute` | Bearer + Idempotency-Key | Submit allow-listed agent actions, including ticket creation |
+| GET | `/agent/approvals` | Bearer | List tenant approval requests |
+| POST | `/agent/approvals/{approval_id}/decision` | Tenant-admin Bearer | Approve/reject a request; requester cannot approve own action |
 
 ## Login
 
