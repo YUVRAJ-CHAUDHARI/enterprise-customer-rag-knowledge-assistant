@@ -64,3 +64,21 @@ The remediation branch adds:
 - backend/app/knowledge/semantic_evaluation.py — claim-level entailment/contradiction probability scoring.
 
 **No configured dense retrieval, reranker-lift or NLI benchmark result is published yet.** These runners require local model/provider configuration. Do not treat the existing lexical baseline or synthetic NLI fixture as measured production faithfulness. See docs/evaluation-plan.md for setup and limitations.
+
+
+## Semantic claim-faithfulness NLI benchmark
+
+**CI run:** https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48292659221  
+**Model:** cross-encoder/nli-deberta-v3-base  
+**Dataset:** backend/eval/answer_faithfulness_golden.json  
+**Cases:** 12 synthetic claim/evidence examples
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 100% (12/12) |
+| False acceptance rate | 0% |
+| Minimum accuracy gate | 80% |
+| Maximum false acceptance gate | 20% |
+| Gate | PASS |
+
+This is a small synthetic benchmark, not human-reviewed domain evidence. It validates that the NLI model and evaluator can distinguish these curated supported/unsupported examples; it does not prove production answer faithfulness or generalize to real customer questions. Expand and human-adjudicate the dataset before treating these thresholds as a release-quality guarantee.
