@@ -124,6 +124,28 @@ class TicketingAdapter:
 
     def list(self,p):
         """Return only tickets belonging to the authenticated tenant."""
+        base=os.getenv("TICKETING_API_BASE_URL","").rstrip("/")
+        if base:
+            token=os.getenv("TICKETING_API_TOKEN","")
+            if not token:raise RuntimeError("Ticketing API credential is missing")
+            try:
+                response=httpx.get(f"{base}/v1/tickets",
+                    headers={"Authorization":f"Bearer {token}","X-Tenant-ID":p["tenant_id"]},
+                    params={"limit":100},timeout=httpx.Timeout(5,connect=2))
+                response.raise_for_status()
+                data=response.json()
+            except (httpx.HTTPError,ValueError) as exc:
+                raise RuntimeError("Ticket queue could not be loaded from the configured provider") from exc
+            rows=data.get("tickets") if isinstance(data,dict) else data
+            if not isinstance(rows,list):
+                raise RuntimeError("Invalid ticketing list response")
+            return [{
+                "id":str(row["id"]),
+                "subject":str(row.get("subject") or ""),
+                "description":str(row.get("description") or ""),
+                "status":str(row.get("status") or "open"),
+                "priority":str(row.get("priority") or "normal"),
+            } for row in rows if isinstance(row,dict) and row.get("id")]
         from .database import engine,tenant_transaction
         if engine is not None:
             from sqlalchemy import text
