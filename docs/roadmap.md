@@ -44,8 +44,8 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Regression tests for retrieval, citations, injection, clarification and retries.
 - [x] Add explicit sparse/dense/hybrid retrieval modes and a configured PostgreSQL + pgvector benchmark runner with fail-closed embedding and reranker requirements.
 - [x] Build a frozen 125-case synthetic evaluation dataset and fictional corpus; add reproducible lexical-baseline Recall@k, MRR@k and nDCG@k benchmark runner to CI.
-- [x] Add a local NLI claim-entailment evaluator, synthetic faithfulness golden set and benchmark runner.
-- [ ] Execute configured dense/hybrid/reranker and NLI benchmarks with real local configuration; review thresholds against domain-expert human-adjudicated cases and enforce release gates.
+- [x] Add a local NLI claim-entailment evaluator, synthetic faithfulness golden set, benchmark runner and dedicated GitHub Actions evaluation job.
+- [ ] Execute configured dense/hybrid/reranker benchmark with a real PostgreSQL tenant and embedding provider; review NLI thresholds against domain-expert human-adjudicated cases; review thresholds against domain-expert human-adjudicated cases and enforce release gates.
 
 **Exit:** Workflow regression tests pass; configured service integration and measured benchmark gates are published.
 
