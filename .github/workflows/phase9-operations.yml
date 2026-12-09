@@ -96,13 +96,20 @@ jobs:
           docker compose -f docker-compose.yml -f docker-compose.hardened.yml logs --no-color --tail=200 web api ingress db keycloak || true
       - name: Verify hardened ingress and network boundaries
         run: |
-          for attempt in $(seq 1 60); do
-            if curl --insecure --fail --silent https://localhost:8443/healthz >/dev/null; then break; fi
-            sleep 3
+          set -euo pipefail
+          ingress_ready=false
+          for attempt in $(seq 1 30); do
+            if curl --insecure --fail --silent --connect-timeout 2 --max-time 5 https://localhost:8443/healthz >/dev/null; then
+              ingress_ready=true
+              break
+            fi
+            sleep 2
           done
-          curl --insecure --fail https://localhost:8443/api/health
-          test "$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' https://localhost:8443/api/metrics)" = "404"
-          docker compose -f docker-compose.yml -f docker-compose.hardened.yml config --format json | python -c 'import json,sys; d=json.load(sys.stdin); assert not d["services"]["db"].get("ports"); assert not d["services"]["api"].get("ports"); assert not d["services"]["web"].get("ports"); p=d["services"]["ingress"]["ports"]; assert any(x.get("host_ip")=="127.0.0.1" and x.get("published")=="8443" for x in p); print("Hardened ingress/network boundary checks passed")'
+          test "$ingress_ready" = "true"
+          curl --insecure --fail --connect-timeout 5 --max-time 15 https://localhost:8443/api/health
+          metrics_status=$(curl --insecure --silent --connect-timeout 5 --max-time 15 --output /dev/null --write-out '%{http_code}' https://localhost:8443/api/metrics)
+          test "$metrics_status" = "404"
+          timeout 30s docker compose -f docker-compose.yml -f docker-compose.hardened.yml config --format json | python -c 'import json,sys; d=json.load(sys.stdin); assert not d["services"]["db"].get("ports"); assert not d["services"]["api"].get("ports"); assert not d["services"]["web"].get("ports"); p=d["services"]["ingress"]["ports"]; assert any(x.get("host_ip")=="127.0.0.1" and str(x.get("published"))=="8443" for x in p); print("Hardened ingress/network boundary checks passed")'
       - name: Stop hardened stack
         if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.hardened.yml down -v
