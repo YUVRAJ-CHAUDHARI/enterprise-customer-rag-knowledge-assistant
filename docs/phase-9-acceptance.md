@@ -1,28 +1,38 @@
 # Phase 9.10 — Production-like acceptance record
 
 **Scope:** Cloud-free local Docker Compose deployment.  
-**Status:** In progress — this repository is not production-ready.
+**Status:** Automated acceptance passed on commit `8228ce10d3f13e14e5e53da40fc64a6d0f02af95`. Manual production-readiness checks remain; this repository is not production-ready.
 
 | Gate | Implementation | Evidence / remaining work |
 |---|---|---|
 | 9.1 Audit | Repository and infrastructure audit recorded | Complete; see phase-9-audit.md |
-| 9.2 Container hardening | Non-root backend, production frontend, health checks, restrictions and hardened Compose overlay | Compose and production image checks are in CI; hardened runtime smoke is pending |
+| 9.2 Container hardening | Non-root backend, production frontend, health checks, restrictions and hardened Compose overlay | Current-head hardened runtime startup passed, including worker and retention process/database health checks |
 | 9.3 Secrets/configuration | Hardened profile requires DB, JWT, OIDC and Keycloak values; demo login disabled in production mode | Compose validation passed with CI-only dummy secrets; operators must supply unique local secrets |
 | 9.4 Backup/recovery | GPG-encrypted pg_dump and guarded restore scripts | Automated CI backup-delete-restore-verify smoke passed |
-| 9.5 Ingress/TLS | Caddy internal TLS, reverse proxy and metrics route restriction | Caddy syntax and hardened runtime/network smoke added to CI; latest result pending. Workstation CA trust remains manual |
-| 9.6 Identity | Authorization Code + PKCE S256, callback, server-resolved profile and sessionStorage | Browser Playwright login/logout test added to Keycloak workflow; latest result pending; production IdP lifecycle review remains |
+| 9.5 Ingress/TLS | Caddy internal TLS for localhost, reverse proxy and explicit metrics denial | Current-head HTTPS health check, API health, public metrics 404 and no direct DB/API/web host-port checks passed. Workstation CA trust remains manual |
+| 9.6 Identity | Authorization Code + PKCE S256, callback, server-resolved profile and sessionStorage | Current-head Keycloak browser PKCE login/logout workflow passed; production IdP lifecycle review remains |
 | 9.7 CI/CD | Compose validation, production frontend build, backend/database/OIDC and operations workflows | CI checks exist; image publishing/signing intentionally omitted; no cloud deploy |
 | 9.8 Reliability | Health checks, restart policies, process limits and reduced container privileges | Local controls implemented; host-level/multi-node resilience not proven |
 | 9.9 Observability | Prometheus config/rules, Grafana dashboard provisioning and internal metrics endpoint | Prometheus config/rule checks passed; notification delivery and durable multi-instance metrics remain open |
-| 9.10 Acceptance | Runbooks and acceptance matrix | Pending current-head green CI, PKCE browser result, hardened runtime result, manual accessibility/security review and load/recovery validation |
+| 9.10 Acceptance | Runbooks and acceptance matrix | All six current-head automated workflows passed. Manual accessibility/security review, host resource/recovery validation and load/HA evidence remain open |
 
-## Remaining acceptance blockers
+## Automated evidence on the accepted feature-branch head
 
-1. Current-head full-stack Chromium smoke must pass, including mobile navigation, logout cleanup and cross-tenant denial.
-2. Current-head browser PKCE login/logout workflow must pass against local Keycloak.
-3. Caddy HTTPS ingress and internal-only metrics exposure must pass the hardened runtime workflow.
-4. Manual keyboard, screen-reader, focus and contrast review is still required.
-5. Dependency/container vulnerability review and host resource/recovery tests remain outstanding.
-6. No load test establishes production throughput, latency SLOs, HA or multi-host recovery.
+All six GitHub Actions workflows passed on commit `8228ce10d3f13e14e5e53da40fc64a6d0f02af95`:
 
-**Completion rule:** Phase 9 can be called implemented for a cloud-free portfolio environment only after applicable automated workflows pass. It must not be called production-ready until all blockers are independently evidenced. No paid cloud, public hosting or production customer data is included.
+- Backend API tests.
+- Frontend production build.
+- PostgreSQL schema/RLS integration, including the ingestion-claim regression test.
+- Full-stack browser smoke.
+- Keycloak OIDC Authorization Code + PKCE browser login/logout.
+- Phase 9 operations: migration application, worker and retention health, encrypted backup/restore, Caddy TLS ingress, API health, public metrics denial and network-boundary checks.
+
+## Remaining production-readiness gates
+
+1. Manual keyboard, screen-reader, focus and contrast review.
+2. Dependency and container vulnerability scan review, with findings triaged and remediated.
+3. Host-level resource-pressure and recovery testing, beyond the automated database backup/restore smoke.
+4. Load testing to establish throughput and latency targets; HA and multi-host recovery are not demonstrated by this single-host setup.
+5. Operators must install/trust the local Caddy root CA on their own workstation and supply unique secrets.
+
+**Completion rule:** Phase 9 implementation is complete for the cloud-free portfolio environment because all applicable automated workflows pass. It must not be described as production-ready until the remaining manual and operational gates are independently evidenced. No paid cloud, public hosting or production customer data is included.
