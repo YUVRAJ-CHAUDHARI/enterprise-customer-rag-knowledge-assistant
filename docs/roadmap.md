@@ -7,7 +7,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] FastAPI API and React/TypeScript synthetic support demo.
 - [x] Initial product flows, API contracts and demo scenarios.
 - [x] Docker Compose foundation and CI workflows.
-- [ ] Capture genuine screenshots from a verified end-to-end run.
+- [x] Capture genuine desktop/mobile screenshots as CI artifacts from verified synthetic end-to-end runs (Phase 8 evidence).
 
 **Exit:** A reviewer can understand and run the synthetic showcase.
 
@@ -47,7 +47,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Build a frozen 125-case synthetic evaluation dataset and fictional corpus; add reproducible lexical-baseline Recall@k, MRR@k and nDCG@k benchmark runner to CI.
 - [x] Add a local NLI claim-entailment evaluator, synthetic faithfulness golden set, benchmark runner and dedicated GitHub Actions evaluation job.
 - [x] Execute configured local PostgreSQL + pgvector dense/hybrid/reranker benchmark on 25 synthetic queries and publish metrics.
-- [ ] Run the full 125-query set and expand to domain-expert human-adjudicated examples; validate release thresholds on real target-domain documents. review thresholds against domain-expert human-adjudicated cases and enforce release gates.
+- [ ] Run the full 125-query set and expand to domain-expert human-adjudicated examples; validate release thresholds on real target-domain documents. 
 
 **Exit:** Workflow regression tests pass; configured service integration and measured benchmark gates are published.
 
@@ -116,7 +116,8 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] 9.8 Add backend health check, restart behavior and process/resource restrictions in the local Compose overlay. Host-level resource isolation and multi-host resilience remain outside local validation.
 - [x] 9.9 Keep optional OpenTelemetry/Prometheus metrics integration and document process-local metric and single-host limitations; durable storage and alert delivery remain open.
 - [x] Add Python/frontend dependency audits and weekly Dependabot update monitoring; latest audited dependencies reported no known vulnerabilities.
-- [ ] 9.10 Final acceptance remains pending successful current-head full-stack E2E, encrypted restore CI result, live browser PKCE acceptance, container/static-analysis review and manual accessibility/recovery validation. See [manual acceptance checklist](manual-acceptance-checklist.md).
+- [x] 9.10 Current remediation-head full-stack E2E, encrypted PostgreSQL restore smoke, live Keycloak browser PKCE flow and dependency audit pass in CI.
+- [ ] Complete container-image/static-analysis review and manual accessibility, workstation recovery and threat-model acceptance. See [manual acceptance checklist](manual-acceptance-checklist.md) and [security review](security-review.md).
 
 **Constraint:** No cloud account, paid hosting or public deployment is assumed. Local validation does not prove production-scale readiness. See [Phase 9 audit](phase-9-audit.md) and [local deployment guide](local-deployment.md).
 
