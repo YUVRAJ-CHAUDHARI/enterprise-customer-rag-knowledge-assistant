@@ -82,3 +82,11 @@ The remediation branch adds:
 | Gate | PASS |
 
 This is a small synthetic benchmark, not human-reviewed domain evidence. It validates that the NLI model and evaluator can distinguish these curated supported/unsupported examples; it does not prove production answer faithfulness or generalize to real customer questions. Expand and human-adjudicate the dataset before treating these thresholds as a release-quality guarantee.
+
+
+## PostgreSQL retrieval-mode integration
+
+**CI run:** https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48293453644  
+**Result:** 10 PostgreSQL/RLS integration tests passed.
+
+The persistence integration test now exercises sparse-only, dense-only and hybrid PostgreSQL/pgvector search independently. It uses a deterministic 1536-dimensional test embedder to validate SQL mode selection, vector persistence and ranking metadata. This validates the database retrieval mechanics, not the semantic quality of a real embedding provider. The configured benchmark runner remains required for provider-specific Recall@5/MRR@5/nDCG@5 and reranker-lift measurements.
