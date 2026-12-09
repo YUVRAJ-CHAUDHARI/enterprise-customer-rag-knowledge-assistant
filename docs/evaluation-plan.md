@@ -80,3 +80,36 @@ backend/eval/answer_grounding_golden.json and backend/eval/run_quality_benchmark
 ## Distributed tracing
 
 Optional OpenTelemetry spans cover inbound HTTP requests, RAG workflows and retrieval. Enable the backend observability extra and set OTEL_EXPORTER_OTLP_TRACES_ENDPOINT to a collector OTLP/HTTP traces endpoint. The service name defaults to enterprise-customer-rag-assistant and can be overridden with OTEL_SERVICE_NAME. Span attributes intentionally omit tenant IDs, user IDs, raw questions, prompts, customer records and document content. Without an endpoint, tracing remains a no-op. The built-in metrics registry remains process-local; deploy a Prometheus-compatible collector and durable backend before multi-replica production use.
+
+
+## Configured PostgreSQL dense/hybrid and reranker benchmark
+
+The CI benchmark remains a lexical-only fixture baseline. It is not a measurement of configured dense-vector or PostgreSQL hybrid retrieval.
+
+backend/eval/run_configured_retrieval_benchmark.py seeds the 10-document synthetic corpus into a dedicated evaluation tenant, then measures sparse, dense and hybrid retrieval both before and after cross-encoder reranking.
+
+Install optional dependencies and configure a migrated PostgreSQL + pgvector database, a dedicated synthetic tenant, an OpenAI-compatible embedding key and a reranker model:
+
+```bash
+cd backend
+pip install -e ".[dev,eval,rerank]"
+export DATABASE_URL="postgresql+psycopg://app_runtime:...@localhost:5432/customer_rag"
+export EVAL_TENANT_ID="<dedicated-synthetic-tenant-uuid>"
+export OPENAI_API_KEY="<embedding-provider-key>"
+export RERANKER_MODEL="cross-encoder/ms-marco-MiniLM-L-6-v2"
+python eval/run_configured_retrieval_benchmark.py
+```
+
+The runner fails rather than silently accepting sparse fallback when dense embeddings or the reranker are unavailable. It removes the benchmark documents from the dedicated tenant after execution. Do not point it at a tenant containing user documents.
+
+## Semantic claim-faithfulness benchmark
+
+backend/app/knowledge/semantic_evaluation.py provides a local NLI cross-encoder evaluator. backend/eval/run_semantic_faithfulness.py compares predictions against the synthetic adjudication set in backend/eval/answer_faithfulness_golden.json.
+
+```bash
+cd backend
+pip install -e ".[dev,eval]"
+python eval/run_semantic_faithfulness.py
+```
+
+The default model is cross-encoder/nli-deberta-v3-base; override it with NLI_MODEL. Thresholds can be tuned with NLI_MIN_ACCURACY and NLI_MAX_FALSE_ACCEPTANCE_RATE. This benchmark is a model-assisted screening gate, not a replacement for domain-expert human adjudication.
