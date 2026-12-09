@@ -134,3 +134,29 @@ def test_reranker_evaluation_requires_an_explicit_model():
     pipeline = KnowledgePipeline(FakeEmbedder(), store=FakeStore())
     with pytest.raises(RuntimeError, match="RERANKER_MODEL"):
         pipeline.search("tenant-a", "SSO", retrieval_mode="sparse", require_reranker=True)
+
+
+
+def test_cross_encoder_reranker_uses_configured_model_scores(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from app.knowledge.reranking import CrossEncoderReranker
+
+    class FakeCrossEncoder:
+        def __init__(self, model_name):
+            assert model_name == "test-reranker"
+
+        def predict(self, pairs):
+            assert len(pairs) == 2
+            return [0.1, 0.9]
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers",
+                        SimpleNamespace(CrossEncoder=FakeCrossEncoder))
+    reranker = CrossEncoderReranker("test-reranker")
+    hits = [
+        {"content": "low score", "document_id": "doc-a"},
+        {"content": "high score", "document_id": "doc-b"},
+    ]
+    ranked = reranker.rerank("query", hits, limit=2)
+    assert ranked[0]["document_id"] == "doc-b"
+    assert ranked[0]["rerank_score"] == 0.9
