@@ -45,3 +45,18 @@ See [Manual UX and workstation acceptance checklist](manual-acceptance-checklist
 The remediation branch adds automated keyboard focus-name checks and 320/390-pixel horizontal-overflow checks to frontend/e2e/smoke.mjs. The full-stack workflow executes this browser test and uploads genuine screenshots/video as artifacts. The current branch-head workflow must pass before these new checks are considered validated.
 
 The workstation recovery drill, NVDA/VoiceOver review, 200% zoom, contrast review, local CA trust, container/static-analysis review and operator security review are intentionally manual. Do not infer their completion from CI.
+
+
+### Remediation-branch CI evidence
+
+The following remediation-branch workflows passed after the ticket, lifecycle-test and accessibility-smoke changes:
+
+- [Backend API tests — 123 passed](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291741864)
+- [PostgreSQL schema and RLS](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291741670)
+- [Full-stack Compose and Chromium smoke](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291741630)
+- [Phase 9 local operations](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291741605)
+- [OIDC browser PKCE and logout](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291427643)
+- [Frontend production build](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291427551)
+- [Python and frontend dependency audit](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291757129)
+
+The browser smoke now includes keyboard focus-name checks and 320/390-pixel overflow checks. These checks do not complete screen-reader, contrast, zoom or workstation recovery sign-off.
