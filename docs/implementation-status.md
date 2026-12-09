@@ -111,3 +111,5 @@ The remediation branch adds the following changes; verify the latest branch-head
 - Worker retry/permanent-failure behavior, object-store encryption and cleanup, and retention recovery have dedicated unit tests.
 - Demo access-token expiry is tested. Browser OIDC state is held in sessionStorage, automatic silent renewal is disabled, and the browser smoke test verifies logout clears the local OIDC session. Refresh-token rotation/revocation is not implemented in V1; reauthentication is required at expiry. Database membership revocation is separately validated by the identity integration suite.
 - Manual keyboard/screen-reader/viewport validation, live S3/KMS/ClamAV/provider acceptance, workstation recovery and production security review remain external acceptance tasks.
+
+- Remediation validation evidence: backend CI **123 passed**; PostgreSQL/RLS integration passed; frontend build passed; full-stack Chromium smoke passed with keyboard-focus and narrow-viewport checks; dependency audit passed with no known Python vulnerabilities and zero frontend vulnerabilities. See the latest links in README and docs/security-review.md.
