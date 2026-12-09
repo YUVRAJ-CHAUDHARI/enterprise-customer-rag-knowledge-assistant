@@ -13,6 +13,22 @@ try {
   await page.getByRole("heading", { name: "Overview" }).waitFor({ timeout: 15000 });
   await page.screenshot({ path: "artifacts/enterprise-workspace-desktop.png", fullPage: true });
 
+  // Keyboard smoke: focus must move to a visible, named interactive element.
+  for (let index = 0; index < 8; index += 1) {
+    await page.keyboard.press("Tab");
+    const focused = await page.evaluate(() => {
+      const element = document.activeElement;
+      if (!element || element === document.body) return null;
+      const label = element.getAttribute("aria-label")
+        || element.getAttribute("aria-labelledby")
+        || element.textContent?.trim();
+      return { label, visible: element.getClientRects().length > 0 };
+    });
+    if (!focused || !focused.visible || !focused.label) {
+      throw new Error("Keyboard focus must reach visible controls with accessible names.");
+    }
+  }
+
   await page.getByRole("button", { name: "Conversations", exact: true }).click({ force: true });
   await page.getByLabel("Follow-up question").fill("How do I enable SSO for my workspace?");
   await page.getByRole("button", { name: "Send" }).click();
@@ -31,6 +47,15 @@ try {
   await page.screenshot({ path: "artifacts/enterprise-workspace-mobile.png", fullPage: true });
   const dimensions = await page.evaluate(() => ({width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth}));
   if (dimensions.scrollWidth > dimensions.width) throw new Error("Mobile layout has horizontal overflow.");
+  await page.setViewportSize({ width: 320, height: 720 });
+  const narrowDimensions = await page.evaluate(() => ({
+    width: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth
+  }));
+  if (narrowDimensions.scrollWidth > narrowDimensions.width) {
+    throw new Error("Narrow mobile layout has horizontal overflow.");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByRole("heading", { name: "Welcome back" }).waitFor();
