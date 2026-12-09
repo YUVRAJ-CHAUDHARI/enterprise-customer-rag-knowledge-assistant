@@ -13,7 +13,7 @@
 **Status:** In Development — PostgreSQL-backed knowledge pipeline and synthetic full-stack demo; external infrastructure and production validation remain open  
 **Project format:** Independent portfolio project · Synthetic data only
 
-[Architecture](docs/architecture.md) · [Showcase overview](docs/showcase-overview.md) · [Demo scenarios](docs/demo-scenarios.md) · [Requirements](docs/requirements.md) · [Database design](docs/database-design.md) · [Threat model](docs/threat-model.md) · [Evaluation plan](docs/evaluation-plan.md) · [Benchmark results](docs/benchmark-results.md) · [Observability setup](docs/observability-deployment.md) · [Local deployment](docs/local-deployment.md) · [Operations runbook](docs/operations-runbook.md) · [Phase 9 acceptance](docs/phase-9-acceptance.md) · [Manual acceptance checklist](docs/manual-acceptance-checklist.md) · [Roadmap](docs/roadmap.md)
+[Architecture](docs/architecture.md) · [Showcase overview](docs/showcase-overview.md) · [Demo scenarios](docs/demo-scenarios.md) · [Requirements](docs/requirements.md) · [Database design](docs/database-design.md) · [Threat model](docs/threat-model.md) · [Evaluation plan](docs/evaluation-plan.md) · [Benchmark results](docs/benchmark-results.md) · [Observability setup](docs/observability-deployment.md) · [Local deployment](docs/local-deployment.md) · [Operations runbook](docs/operations-runbook.md) · [Phase 9 acceptance](docs/phase-9-acceptance.md) · [Manual acceptance checklist](docs/manual-acceptance-checklist.md) · [Security review](docs/security-review.md) · [Roadmap](docs/roadmap.md)
 
 ---
 
@@ -82,7 +82,7 @@ The status table below distinguishes implemented, CI-validated, and externally u
 | OIDC JWT validation and DB membership resolution | Implemented behind provider configuration; real IdP integration pending |
 | Retention and physical purge worker | Implemented; object-version lifecycle and legal-hold policy remain infrastructure responsibilities |
 | React UI and synthetic demo | Implemented in the feature branch; not production-ready |
-| Latest CI on remediation branch | Backend, database/RLS, frontend, OIDC, full-stack and local-operations workflows are being rerun after remediation changes; see [GitHub Actions](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions) for current-head results |
+| Latest verified remediation CI | Backend 123 tests passed; PostgreSQL/RLS passed; frontend build and browser smoke passed; dependency audit reported no known Python vulnerabilities and 0 frontend vulnerabilities. See [GitHub Actions](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions) for current-head reruns |
 | Retrieval and semantic-evaluation tests | Added; latest-head CI result pending |
 | Measured retrieval/answer evaluation results | Not published; current golden fixture is a small smoke set |
 
