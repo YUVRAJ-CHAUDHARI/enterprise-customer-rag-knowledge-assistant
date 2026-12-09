@@ -66,23 +66,37 @@ class KnowledgePipeline:
         return {k: v for k, v in document.items() if k != "tenant_id"}
 
     def search(self, tenant_id: str, query: str, limit: int = 5,
-               role_code: str = "support_agent") -> list[dict]:
+               role_code: str = "support_agent", retrieval_mode: str = "hybrid",
+               apply_reranker: bool = True, require_dense: bool = False,
+               require_reranker: bool = False) -> list[dict]:
+        if retrieval_mode not in {"sparse", "dense", "hybrid"}:
+            raise ValueError("retrieval_mode must be sparse, dense or hybrid")
         if self.store is not None:
             query_vector = None
-            try:
-                query_vector = self.embedder.embed([query])[0]
-            except EmbeddingConfigurationError:
-                pass
-            except Exception as exc:
-                raise RuntimeError("Query embedding generation failed") from exc
+            if retrieval_mode in {"dense", "hybrid"}:
+                try:
+                    query_vector = self.embedder.embed([query])[0]
+                except EmbeddingConfigurationError as exc:
+                    if require_dense:
+                        raise RuntimeError("Dense retrieval requires configured embeddings") from exc
+                    retrieval_mode = "sparse"
+                except Exception as exc:
+                    raise RuntimeError("Query embedding generation failed") from exc
+            if require_reranker and not getattr(self.reranker, "model_name", None):
+                raise RuntimeError("RERANKER_MODEL is required for reranker evaluation")
             candidates = self.store.search(
-                tenant_id, role_code, query, query_vector, max(limit * 4, limit)
+                tenant_id, role_code, query, query_vector, max(limit * 4, limit),
+                retrieval_mode=retrieval_mode,
             )
-            try:
-                return self.reranker.rerank(query, candidates, limit)
-            except Exception as exc:
-                raise RuntimeError("Configured retrieval reranker failed") from exc
+            if apply_reranker:
+                try:
+                    return self.reranker.rerank(query, candidates, limit)
+                except Exception as exc:
+                    raise RuntimeError("Configured retrieval reranker failed") from exc
+            return candidates[:limit]
 
+        if retrieval_mode != "hybrid" or require_dense or require_reranker:
+            raise RuntimeError("Isolated retrieval evaluation modes require PostgreSQL storage")
         # Demo knowledge has no customer-specific document grants. Until explicit
         # customer ACLs are provisioned, only support staff may retrieve it.
         if role_code not in {"tenant_admin", "support_agent"}:
@@ -92,7 +106,7 @@ class KnowledgePipeline:
                        if chunk["tenant_id"] == tenant_id]
         embedder = self.embedder if records and all(r.get("embedding") for r in records) else None
         candidates = hybrid_search(query, records, embedder=embedder, limit=max(limit * 4, limit))
-        return self.reranker.rerank(query, candidates, limit)
+        return self.reranker.rerank(query, candidates, limit) if apply_reranker else candidates[:limit]
 
     def list_documents(self, tenant_id: str, role_code: str = "support_agent") -> list[dict]:
         if self.store is not None:
