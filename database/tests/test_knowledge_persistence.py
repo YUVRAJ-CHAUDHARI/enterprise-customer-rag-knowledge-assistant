@@ -62,11 +62,17 @@ def test_persists_chunks_and_returns_hybrid_search_results(pipeline):
     assert result["embedding_status"] == "ready"
     assert result["chunk_count"] >= 1
 
-    hits = pipeline.search(TENANT_A, "SSO security", role_code="support_agent")
-    assert hits
-    assert hits[0]["filename"] == "sso-guide.pdf"
-    assert hits[0]["dense_rank"] is not None
-    assert hits[0]["sparse_rank"] is not None
+    sparse = pipeline.search(TENANT_A, "SSO security", role_code="support_agent",
+                             retrieval_mode="sparse", apply_reranker=False)
+    dense = pipeline.search(TENANT_A, "SSO security", role_code="support_agent",
+                            retrieval_mode="dense", apply_reranker=False, require_dense=True)
+    hybrid = pipeline.search(TENANT_A, "SSO security", role_code="support_agent",
+                             retrieval_mode="hybrid", apply_reranker=False, require_dense=True)
+    assert sparse and dense and hybrid
+    assert sparse[0]["filename"] == "sso-guide.pdf"
+    assert sparse[0]["sparse_rank"] is not None and sparse[0]["dense_rank"] is None
+    assert dense[0]["dense_rank"] is not None and dense[0]["sparse_rank"] is None
+    assert hybrid[0]["dense_rank"] is not None and hybrid[0]["sparse_rank"] is not None
 
 
 def test_duplicate_content_is_idempotent_and_new_content_versions(pipeline):
