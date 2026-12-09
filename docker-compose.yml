@@ -78,7 +78,8 @@ services:
     restart: unless-stopped
 
   worker:
-    build: ./backend    healthcheck:
+    build: ./backend
+    healthcheck:
       # These are long-running queue consumers, not HTTP servers. Override the
       # backend image's inherited /health probe with process + database liveness.
       test: ["CMD", "python", "-c", "import os; os.kill(1, 0); from sqlalchemy import create_engine, text; e=create_engine(os.environ['WORKER_DATABASE_URL'], pool_pre_ping=True); c=e.connect(); c.execute(text('SELECT 1')); c.close(); e.dispose()"]
@@ -111,7 +112,8 @@ services:
     restart: unless-stopped
 
   retention:
-    build: ./backend    healthcheck:
+    build: ./backend
+    healthcheck:
       # These are long-running queue consumers, not HTTP servers. Override the
       # backend image's inherited /health probe with process + database liveness.
       test: ["CMD", "python", "-c", "import os; os.kill(1, 0); from sqlalchemy import create_engine, text; e=create_engine(os.environ['WORKER_DATABASE_URL'], pool_pre_ping=True); c=e.connect(); c.execute(text('SELECT 1')); c.close(); e.dispose()"]
