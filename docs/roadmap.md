@@ -27,6 +27,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Async ingestion worker, ClamAV scanning and retry/lease recovery.
 - [x] PostgreSQL full-text and pgvector retrieval foundations.
 - [x] Retention and physical purge worker.
+- [x] Add worker retry/permanent-failure, object-store cleanup/encryption and retention-recovery unit tests.
 - [ ] Validate live S3/KMS, ClamAV, OCR quality and deletion lifecycle in a configured environment.
 
 **Exit:** Core pipeline code and integration paths exist; external infrastructure validation remains explicit.
@@ -41,9 +42,10 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Safe abstention and clarification paths.
 - [x] Bounded retry for transient retrieval failures only.
 - [x] Regression tests for retrieval, citations, injection, clarification and retries.
-- [ ] Validate end-to-end against PostgreSQL + configured embedding/model services and record the current run's benchmark output.
+- [x] Add explicit sparse/dense/hybrid retrieval modes and a configured PostgreSQL + pgvector benchmark runner with fail-closed embedding and reranker requirements.
 - [x] Build a frozen 125-case synthetic evaluation dataset and fictional corpus; add reproducible lexical-baseline Recall@k, MRR@k and nDCG@k benchmark runner to CI.
-- [ ] Add claim-level citation entailment checks, answer faithfulness evaluation and benchmark release gates.
+- [x] Add a local NLI claim-entailment evaluator, synthetic faithfulness golden set and benchmark runner.
+- [ ] Execute configured dense/hybrid/reranker and NLI benchmarks with real local configuration; review thresholds against domain-expert human-adjudicated cases and enforce release gates.
 
 **Exit:** Workflow regression tests pass; configured service integration and measured benchmark gates are published.
 
@@ -57,6 +59,8 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Run live Keycloak OIDC smoke test using provider-issued tokens and database-backed synthetic memberships.
 - [x] Verify customer resource allow/deny outcomes across users and tenants (200/403/404 as expected).
 - [x] Verify demo login is unavailable when OIDC is enabled.
+- [x] Verify browser OIDC state is sessionStorage-only and cleared on logout; automatic silent renewal is disabled and access-token expiry requires reauthentication.
+- [ ] Implement and validate refresh-token rotation/revocation if it remains a V1 requirement; it is not implemented in the current session-only design.
 - [x] Revoke an active membership while retaining the already-issued token and verify access is denied.
 - [x] Verify backend/API, PostgreSQL/RLS, frontend, full-stack and OIDC CI workflows pass on commit `f9e6030ffd9ab375da8df826cae466171a452480`.
 
@@ -71,6 +75,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] PostgreSQL approval state and redacted audit trail protected by forced tenant RLS; memory mode only for local demo/test.
 - [x] Authenticated catalog, execution, approval queue, decision and tenant-admin audit endpoints.
 - [x] Unit, API and database RLS/idempotency tests added.
+- [x] Route the legacy POST /tickets endpoint through the same approval/idempotency/audit service as agent tools; use tenant-scoped persistent ticket listing.
 - [x] Backend API, PostgreSQL/RLS, frontend build, full-stack Compose and Keycloak OIDC CI workflows pass on commit `b0fed4c07d55b54c8a1fbcffa49ffa677a2b459a`.
 - [ ] Configure and live-validate real external customer and ticketing providers; current demo ticket queue is synthetic.
 
@@ -94,7 +99,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Add workflow state, claim-support status and abstention UX without fabricating numeric confidence scores.
 - [x] Capture genuine desktop/mobile screenshots and a browser walkthrough video as CI artifacts (run 48141618946).
 - [x] Implement semantic controls, accessible labels/status announcements and responsive layout breakpoints.
-- [ ] Complete manual keyboard, screen-reader and viewport validation.
+- [ ] Complete manual keyboard, screen-reader and viewport validation; automated DOM/browser smoke tests do not replace assistive-technology review.
 
 **Exit:** The demo exposes the implemented workflow clearly and reproducibly.
 
