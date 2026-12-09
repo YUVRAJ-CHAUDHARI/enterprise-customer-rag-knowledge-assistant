@@ -53,3 +53,14 @@ pytest -q
 ```
 
 The CI workflow runs both benchmark commands after the backend test suite. Treat their output as synthetic regression evidence, not a production SLA or accuracy guarantee.
+
+
+## Remediation branch evaluation additions (not yet measured)
+
+The remediation branch adds:
+
+- backend/eval/run_configured_retrieval_benchmark.py — configured PostgreSQL + pgvector sparse/dense/hybrid comparison, each with and without cross-encoder reranking.
+- backend/eval/run_semantic_faithfulness.py — local NLI cross-encoder evaluation against a synthetic claim/evidence golden set.
+- backend/app/knowledge/semantic_evaluation.py — claim-level entailment/contradiction probability scoring.
+
+**No configured dense retrieval, reranker-lift or NLI benchmark result is published yet.** These runners require local model/provider configuration. Do not treat the existing lexical baseline or synthetic NLI fixture as measured production faithfulness. See docs/evaluation-plan.md for setup and limitations.
