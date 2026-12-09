@@ -12,7 +12,7 @@ class SemanticEvaluationConfigurationError(RuntimeError):
 def _claims(answer: str) -> list[str]:
     return [
         sentence.strip()
-        for sentence in re.split(r"(?<=[.!?])\\s+|\\n+", answer.strip())
+        for sentence in re.split(r"(?<=[.!?])\s+|\n+", answer.strip())
         if sentence.strip()
     ]
 
