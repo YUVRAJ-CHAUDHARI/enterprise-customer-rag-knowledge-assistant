@@ -209,3 +209,16 @@ def test_internal_metrics_endpoint_has_no_customer_labels():
     assert response.status_code == 200
     assert "app_http_requests_total" in response.text
     assert "customer-maya" not in response.text
+
+
+
+def test_ticket_queue_provider_failure_returns_service_unavailable(monkeypatch):
+    headers = login("agent@northstar.demo", "northstar-demo")
+
+    def unavailable(_principal):
+        raise RuntimeError("provider offline")
+
+    monkeypatch.setattr(tool_service.ticketing, "list", unavailable)
+    response = client.get("/tickets", headers=headers)
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Ticket queue is temporarily unavailable"
