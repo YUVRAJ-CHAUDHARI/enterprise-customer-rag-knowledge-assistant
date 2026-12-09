@@ -8,7 +8,7 @@ Base URL: `http://localhost:8000`
 | POST | `/auth/demo-login` | No | Issue a short-lived demo bearer token |
 | POST | `/chat` | Bearer | Tenant-scoped retrieval, answer and citations |
 | GET | `/customers/{customer_id}` | Bearer | Authorized customer context |
-| POST | `/tickets` | Bearer + Idempotency-Key | Create/replay a mock escalation |
+| POST | `/tickets` | Bearer + Idempotency-Key | Submit a customer-scoped escalation for approval (202) |\n| GET | `/tickets` | Bearer | List completed tickets in the authenticated tenant |\n| POST | `/agent/tools/execute` | Bearer + Idempotency-Key | Submit allow-listed agent actions, including ticket creation |\n| GET | `/agent/approvals` | Bearer | List tenant approval requests |\n| POST | `/agent/approvals/{approval_id}/decision` | Tenant-admin Bearer | Approve/reject a request; requester cannot approve own action |
 
 ## Login
 
@@ -28,7 +28,7 @@ Customer records are filtered by the authenticated tenant. Customer-role users c
 
 ## Ticket escalation
 
-Requires a support role and an `Idempotency-Key` header of at least 12 characters. Replaying the same key within the tenant returns the original mock ticket rather than creating another one.
+Request body: `{"customer_id":"customer-maya","subject":"SSO outage","description":"Users cannot sign in."}`. Requires a support role and an `Idempotency-Key` header of at least 12 characters. The endpoint submits a `ticket.create` approval request and returns HTTP 202 with the approval record. It does not create a ticket immediately. A different tenant administrator must approve the request; only then does the ticketing adapter create one persistent ticket. Replaying the same key within the tenant returns the same approval request. Completed ticket listing is tenant-scoped.
 
 ## Error semantics
 
@@ -36,8 +36,8 @@ Requires a support role and an `Idempotency-Key` header of at least 12 character
 - 401: missing, invalid or expired bearer token
 - 403: authenticated identity lacks permission
 - 404: customer does not exist in the caller's tenant (avoids cross-tenant existence disclosure)
-- 422: request validation error
+- 409: approval is no longer pending or has expired\n- 422: request validation error\n- 503: database, provider or downstream tool is temporarily unavailable
 
 ## Production follow-up
 
-Replace demo login with OIDC, bind identity to verified tenant membership, use transaction-local tenant context for PostgreSQL RLS, and persist conversations/tickets through repository adapters. Never trust tenant or customer IDs supplied by the LLM.
+OIDC validation, database-backed tenant membership, transaction-local tenant context, RLS, approval persistence and tenant-scoped ticket storage are implemented. Remaining production work is hosted IdP lifecycle, live downstream provider contracts, durable conversation persistence and operational security review. Never trust tenant or customer IDs supplied by the LLM.
