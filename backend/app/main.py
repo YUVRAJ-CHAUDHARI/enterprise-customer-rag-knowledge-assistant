@@ -262,7 +262,10 @@ def create_ticket(payload: TicketRequest, principal: dict = Depends(current_prin
 def list_tickets(principal: dict = Depends(current_principal)):
     if principal.get("role") not in {"support_agent", "tenant_admin"}:
         raise HTTPException(status_code=403, detail="Ticket queue is restricted to support staff")
-    return {"tickets": tool_service.ticketing.list(principal)}
+    try:
+        return {"tickets": tool_service.ticketing.list(principal)}
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="Ticket queue is temporarily unavailable") from exc
 
 @app.get("/agent/tools")
 def list_agent_tools(principal: dict = Depends(current_principal)):
