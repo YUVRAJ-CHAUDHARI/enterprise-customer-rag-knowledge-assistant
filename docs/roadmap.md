@@ -42,7 +42,8 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Safe abstention and clarification paths.
 - [x] Bounded retry for transient retrieval failures only.
 - [x] Regression tests for retrieval, citations, injection, clarification and retries.
-- [x] Add explicit sparse/dense/hybrid retrieval modes and a configured PostgreSQL + pgvector benchmark runner with fail-closed embedding and reranker requirements.
+- [x] Add explicit sparse/dense/hybrid retrieval modes, PostgreSQL integration coverage for each mode, and a configured benchmark runner with fail-closed embedding and reranker requirements.
+- [x] Run a real cross-encoder reranker smoke benchmark in the model-evaluation CI workflow.
 - [x] Build a frozen 125-case synthetic evaluation dataset and fictional corpus; add reproducible lexical-baseline Recall@k, MRR@k and nDCG@k benchmark runner to CI.
 - [x] Add a local NLI claim-entailment evaluator, synthetic faithfulness golden set, benchmark runner and dedicated GitHub Actions evaluation job.
 - [ ] Execute configured dense/hybrid/reranker benchmark with a real PostgreSQL tenant and embedding provider; review NLI thresholds against domain-expert human-adjudicated cases; review thresholds against domain-expert human-adjudicated cases and enforce release gates.
