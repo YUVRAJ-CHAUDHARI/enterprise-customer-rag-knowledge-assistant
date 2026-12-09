@@ -45,3 +45,6 @@ Request body: `{"customer_id":"customer-maya","subject":"SSO outage","descriptio
 ## Production follow-up
 
 OIDC validation, database-backed tenant membership, transaction-local tenant context, RLS, approval persistence and tenant-scoped ticket storage are implemented. Remaining production work is hosted IdP lifecycle, live downstream provider contracts, durable conversation persistence and operational security review. Never trust tenant or customer IDs supplied by the LLM.
+
+
+When TICKETING_API_BASE_URL is configured, the adapter expects the provider contract GET /v1/tickets with Authorization: Bearer and X-Tenant-ID headers plus limit=100. The response may be an array or an object containing a tickets array. The adapter projects only id, subject, description, status and priority. This contract is unit-tested with a mock provider; a live provider integration remains unvalidated.
