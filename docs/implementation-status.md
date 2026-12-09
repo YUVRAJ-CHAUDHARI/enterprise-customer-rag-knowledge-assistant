@@ -112,6 +112,8 @@ The remediation branch adds the following changes; verify the latest branch-head
 - Demo access-token expiry is tested. Browser OIDC state is held in sessionStorage, automatic silent renewal is disabled, and the browser smoke test verifies logout clears the local OIDC session. Refresh-token rotation/revocation is not implemented in V1; reauthentication is required at expiry. Database membership revocation is separately validated by the identity integration suite.
 - Manual keyboard/screen-reader/viewport validation, live S3/KMS/ClamAV/provider acceptance, workstation recovery and production security review remain external acceptance tasks.
 
-- Remediation validation evidence: backend CI **123 passed**; PostgreSQL/RLS integration passed; frontend build passed; full-stack Chromium smoke passed with keyboard-focus and narrow-viewport checks; dependency audit passed with no known Python vulnerabilities and zero frontend vulnerabilities. See the latest links in README and docs/security-review.md.
+- Remediation validation evidence: backend CI **128 passed**; PostgreSQL/RLS integration passed; frontend build passed; full-stack Chromium smoke passed with keyboard-focus and narrow-viewport checks; dependency audit passed with no known Python vulnerabilities and zero frontend vulnerabilities. See the latest links in README and docs/security-review.md.
 
 - The standalone local NLI benchmark passed on the synthetic 12-case set using cross-encoder/nli-deberta-v3-base: 12/12 accuracy, 0 false acceptances. This is not human-reviewed domain evidence; see docs/benchmark-results.md.
+
+- The real cross-encoder smoke benchmark passed with cross-encoder/ms-marco-MiniLM-L-6-v2, ranking the synthetic SSO guide first for an SSO configuration query. Full-corpus reranker lift remains pending the configured retrieval benchmark.
