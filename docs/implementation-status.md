@@ -27,7 +27,7 @@ This page reports the implementation on `feat/enterprise-readiness-remediation`,
 - If `S3_BUCKET` is absent, the API uses the local synchronous/in-memory demonstration path; the durable asynchronous endpoint requires object storage.
 - If no embedding key is configured, indexing continues without dense vectors and retrieval falls back to sparse full-text search. The document can be searchable, but it is not dense-indexed.
 - Reranking is opt-in and does not run unless its model and dependencies are configured.
-- The 125-case benchmark is a synthetic lexical-only baseline over a fixed 10-document corpus. It is not a measured dense-vector/PostgreSQL hybrid benchmark, answer-faithfulness evaluation, claim-level citation entailment test, or production dataset. CI runs the benchmark and reports metrics; inspect the run for the current revision before quoting measured values.
+- The 125-case benchmark remains a synthetic lexical baseline over a fixed 10-document corpus. A separate configured PostgreSQL + pgvector run measures sparse/dense/hybrid retrieval and cross-encoder reranking on 25 synthetic queries; a 12-case local NLI set screens claim/evidence entailment. These are small synthetic measurements, not production-quality or human-adjudicated domain evaluations.
 - OIDC requires a real provider, correctly configured issuer/audience/JWKS and tenant claim, plus provisioned `users`, `tenant_memberships` and `membership_roles` rows. Demo login is disabled when OIDC is configured.
 - The retention worker deletes database rows and referenced S3 keys after the grace period. Bucket versioning, noncurrent-version expiry, backups, legal holds, KMS policies and object-lock settings must be configured and validated separately.
 - Worker retry lease timeout is 15 minutes and the maximum number of attempts is three. Operational alerting, dead-letter review and load/concurrency testing remain deployment work.
@@ -102,20 +102,36 @@ Phase 5 is implemented and CI-validated for the local Keycloak + PostgreSQL inte
 
 ## Enterprise-readiness remediation branch
 
-The remediation branch adds the following changes; verify the latest branch-head workflows before treating them as validated:
+The remediation branch adds the following changes; the current branch-head workflow runs are recorded below:
 
 - All ticket creation through POST /tickets and the governed agent-tool endpoint now uses the same tenant-admin approval, idempotency and redacted-audit workflow. Ticket queue reads are tenant-scoped and use PostgreSQL when configured; the in-memory adapter is limited to local development/test.
 - Explicit sparse, dense and hybrid retrieval modes are available to the evaluation pipeline. Dense evaluation can fail closed when embeddings are not configured; reranker evaluation can require an explicit RERANKER_MODEL.
-- A configured PostgreSQL + pgvector benchmark runner measures sparse/dense/hybrid retrieval with and without cross-encoder reranking. It requires a dedicated synthetic tenant, OPENAI_API_KEY and RERANKER_MODEL. It has not been run against a configured provider/database in this repository's CI.
+- A configured PostgreSQL + pgvector benchmark runner measures sparse/dense/hybrid retrieval with and without cross-encoder reranking. CI uses a dedicated synthetic tenant, a free local sentence-transformer embedding model and a local cross-encoder; no hosted embedding API key is required for this path.
 - A local NLI cross-encoder evaluator and synthetic faithfulness golden set are included. This is a model-assisted screening benchmark, not human-reviewed domain evaluation.
 - Worker retry/permanent-failure behavior, object-store encryption and cleanup, and retention recovery have dedicated unit tests.
 - Demo access-token expiry is tested. Browser OIDC state is held in sessionStorage, automatic silent renewal is disabled, and the browser smoke test verifies logout clears the local OIDC session. Refresh-token rotation/revocation is not implemented in V1; reauthentication is required at expiry. Database membership revocation is separately validated by the identity integration suite.
 - Manual keyboard/screen-reader/viewport validation, live S3/KMS/ClamAV/provider acceptance, workstation recovery and production security review remain external acceptance tasks.
 
-- Remediation validation evidence: backend CI **128 passed**; PostgreSQL/RLS integration passed; frontend build passed; full-stack Chromium smoke passed with keyboard-focus and narrow-viewport checks; dependency audit passed with no known Python vulnerabilities and zero frontend vulnerabilities. See the latest links in README and docs/security-review.md.
+- Remediation validation evidence on current branch head `43c2c153aeb5c10a28d3a2aab413acc22e063597`: backend API suite passed (128 tests); PostgreSQL/RLS and configured local retrieval benchmark passed; frontend production build, full-stack Chromium smoke, Keycloak/OIDC browser flow, semantic NLI/reranker, Phase 9 local operations and dependency audit all passed. Exact run links are recorded in `docs/benchmark-results.md` and `docs/security-review.md`.
 
 - The standalone local NLI benchmark passed on the synthetic 12-case set using cross-encoder/nli-deberta-v3-base: 12/12 accuracy, 0 false acceptances. This is not human-reviewed domain evidence; see docs/benchmark-results.md.
 
 - The real cross-encoder smoke benchmark passed with cross-encoder/ms-marco-MiniLM-L-6-v2, ranking the synthetic SSO guide first for an SSO configuration query. Full-corpus reranker lift remains pending the configured retrieval benchmark.
 - A cloud-free local embedding provider is available using sentence-transformers/all-mpnet-base-v2 (768 dimensions zero-padded to the existing 1536-dimensional pgvector schema); the configured PostgreSQL benchmark now runs against a dedicated synthetic tenant in CI.
 - Configured local PostgreSQL + pgvector benchmark passed on 10 synthetic docs / 25 queries: dense Recall@5 1.00, hybrid Recall@5 1.00; reranked dense and hybrid MRR@5/nDCG@5 both 1.00. Sparse Recall@5 was 0.52. These are synthetic fixture results; full details and limitations are in docs/benchmark-results.md.
+
+
+### Current remediation branch-head workflow evidence
+
+All listed runs completed successfully on `43c2c153aeb5c10a28d3a2aab413acc22e063597`:
+
+- Backend API tests: [48295179630](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48295179630)
+- PostgreSQL/RLS and configured retrieval benchmark: [48295179976](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48295179976)
+- Frontend build: [48295179491](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48295179491)
+- Full-stack browser smoke: [48295179580](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48295179580)
+- Keycloak/OIDC browser integration: [48295179834](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48295179834)
+- Semantic NLI and reranker: [48295179551](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48295179551)
+- Dependency audit: [48295179987](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48295179987)
+- Phase 9 local operations: [48295179513](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48295179513)
+
+These automated results support a synthetic portfolio release only. Manual assistive-technology/zoom checks, live external-provider validation and production security/operations reviews remain open.
