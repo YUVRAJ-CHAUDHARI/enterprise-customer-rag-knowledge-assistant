@@ -76,3 +76,61 @@ def test_pipeline_is_tenant_scoped_and_deduplicates():
     assert pipeline.search("tenant-a", "SSO")
     assert pipeline.search("tenant-b", "SSO") == []
     assert pipeline.list_documents("tenant-b") == []
+
+
+
+class FakeStore:
+    def __init__(self):
+        self.calls = []
+
+    def search(self, tenant_id, role_code, query, query_vector, limit, retrieval_mode="hybrid"):
+        self.calls.append({
+            "tenant_id": tenant_id, "role_code": role_code, "query": query,
+            "query_vector": query_vector, "limit": limit, "retrieval_mode": retrieval_mode,
+        })
+        return [{"document_id": "doc-a", "content": "first"},
+                {"document_id": "doc-b", "content": "second"}]
+
+
+class FakeReranker:
+    model_name = "test-cross-encoder"
+
+    def rerank(self, query, hits, limit):
+        return [{**hit, "rerank_score": float(len(hits) - index)}
+                for index, hit in enumerate(reversed(hits))][:limit]
+
+
+def test_postgres_pipeline_can_measure_sparse_dense_and_hybrid_modes():
+    store = FakeStore()
+    pipeline = KnowledgePipeline(FakeEmbedder(), store=store, reranker=FakeReranker())
+
+    sparse = pipeline.search("tenant-a", "SSO", retrieval_mode="sparse", apply_reranker=False)
+    dense = pipeline.search("tenant-a", "SSO", retrieval_mode="dense", apply_reranker=False,
+                            require_dense=True)
+    hybrid = pipeline.search("tenant-a", "SSO", retrieval_mode="hybrid", apply_reranker=True)
+
+    assert [call["retrieval_mode"] for call in store.calls] == ["sparse", "dense", "hybrid"]
+    assert store.calls[0]["query_vector"] is None
+    assert store.calls[1]["query_vector"] == [1.0, 0.0]
+    assert sparse[0]["document_id"] == "doc-a"
+    assert dense[0]["document_id"] == "doc-a"
+    assert hybrid[0]["document_id"] == "doc-b"
+    assert hybrid[0]["rerank_score"] == 2.0
+
+
+def test_dense_evaluation_fails_closed_without_configured_embeddings():
+    from app.knowledge.embeddings import EmbeddingConfigurationError
+
+    class MissingEmbedder:
+        def embed(self, texts):
+            raise EmbeddingConfigurationError("missing key")
+
+    pipeline = KnowledgePipeline(MissingEmbedder(), store=FakeStore(), reranker=FakeReranker())
+    with pytest.raises(RuntimeError, match="requires configured embeddings"):
+        pipeline.search("tenant-a", "SSO", retrieval_mode="dense", require_dense=True)
+
+
+def test_reranker_evaluation_requires_an_explicit_model():
+    pipeline = KnowledgePipeline(FakeEmbedder(), store=FakeStore())
+    with pytest.raises(RuntimeError, match="RERANKER_MODEL"):
+        pipeline.search("tenant-a", "SSO", retrieval_mode="sparse", require_reranker=True)
