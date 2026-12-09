@@ -96,9 +96,10 @@ def test_worker_requeues_transient_storage_failure(monkeypatch):
 
     install_worker_fakes(monkeypatch, conn, BrokenStorage())
     assert worker.process_one(Engine(conn)) is True
-    retry = [(sql, params) for sql, params in conn.statements if "UPDATE ingestion_jobs" in sql][-1]
-    assert retry[1]["status"] == "queued"
-    assert retry[1]["state"] == "pending"
+    version_update = [(sql, params) for sql, params in conn.statements if "UPDATE document_versions" in sql][-1]
+    job_update = [(sql, params) for sql, params in conn.statements if "UPDATE ingestion_jobs" in sql][-1]
+    assert version_update[1]["state"] == "pending"
+    assert job_update[1]["status"] == "queued"
 
 
 def test_worker_marks_exhausted_retries_failed(monkeypatch):
@@ -110,9 +111,10 @@ def test_worker_marks_exhausted_retries_failed(monkeypatch):
 
     install_worker_fakes(monkeypatch, conn, BrokenStorage())
     assert worker.process_one(Engine(conn)) is True
-    retry = [(sql, params) for sql, params in conn.statements if "UPDATE ingestion_jobs" in sql][-1]
-    assert retry[1]["status"] == "failed"
-    assert retry[1]["state"] == "failed"
+    version_update = [(sql, params) for sql, params in conn.statements if "UPDATE document_versions" in sql][-1]
+    job_update = [(sql, params) for sql, params in conn.statements if "UPDATE ingestion_jobs" in sql][-1]
+    assert version_update[1]["state"] == "failed"
+    assert job_update[1]["status"] == "failed"
 
 
 def test_worker_marks_malware_as_permanent_failure(monkeypatch):
