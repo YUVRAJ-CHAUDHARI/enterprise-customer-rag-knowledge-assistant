@@ -104,6 +104,36 @@ jobs:
           DATABASE_URL: postgresql://app_runtime:ci-runtime-password@localhost:5432/support_assistant
         run: |
           pytest -q database/tests
+      - name: Create dedicated synthetic RAG evaluation tenant
+        env:
+          MIGRATION_DATABASE_URL: postgresql://postgres:ci-admin-password@localhost:5432/support_assistant
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+
+          with psycopg.connect(os.environ["MIGRATION_DATABASE_URL"], autocommit=True) as conn:
+              conn.execute("""
+                INSERT INTO tenants(id,name,slug,status)
+                VALUES ('10000000-0000-4000-8000-000000000003',
+                        'CI RAG Evaluation Tenant','ci-rag-eval','active')
+                ON CONFLICT (id) DO NOTHING
+              """)
+          PY
+      - name: Install local embedding and reranker models
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e "backend[eval]"
+      - name: Run configured PostgreSQL sparse/dense/hybrid benchmark
+        env:
+          DATABASE_URL: postgresql://app_runtime:ci-runtime-password@localhost:5432/support_assistant
+          EVAL_TENANT_ID: 10000000-0000-4000-8000-000000000003
+          EMBEDDING_PROVIDER: local
+          LOCAL_EMBEDDING_MODEL: sentence-transformers/all-mpnet-base-v2
+          RERANKER_MODEL: cross-encoder/ms-marco-MiniLM-L-6-v2
+          EVAL_MAX_CASES: "25"
+          HF_HOME: ${{ runner.temp }}/huggingface
+        run: python backend/eval/run_configured_retrieval_benchmark.py
       - name: Stop PostgreSQL service
         if: always()
         run: echo "PostgreSQL service will be disposed by the runner"
