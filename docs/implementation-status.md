@@ -113,3 +113,5 @@ The remediation branch adds the following changes; verify the latest branch-head
 - Manual keyboard/screen-reader/viewport validation, live S3/KMS/ClamAV/provider acceptance, workstation recovery and production security review remain external acceptance tasks.
 
 - Remediation validation evidence: backend CI **123 passed**; PostgreSQL/RLS integration passed; frontend build passed; full-stack Chromium smoke passed with keyboard-focus and narrow-viewport checks; dependency audit passed with no known Python vulnerabilities and zero frontend vulnerabilities. See the latest links in README and docs/security-review.md.
+
+- The standalone local NLI benchmark passed on the synthetic 12-case set using cross-encoder/nli-deberta-v3-base: 12/12 accuracy, 0 false acceptances. This is not human-reviewed domain evidence; see docs/benchmark-results.md.
