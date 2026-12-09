@@ -90,3 +90,13 @@ This is a small synthetic benchmark, not human-reviewed domain evidence. It vali
 **Result:** 10 PostgreSQL/RLS integration tests passed.
 
 The persistence integration test now exercises sparse-only, dense-only and hybrid PostgreSQL/pgvector search independently. It uses a deterministic 1536-dimensional test embedder to validate SQL mode selection, vector persistence and ranking metadata. This validates the database retrieval mechanics, not the semantic quality of a real embedding provider. The configured benchmark runner remains required for provider-specific Recall@5/MRR@5/nDCG@5 and reranker-lift measurements.
+
+
+## Cross-encoder reranker smoke benchmark
+
+**CI run:** https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48293554563  
+**Model:** cross-encoder/ms-marco-MiniLM-L-6-v2  
+**Query:** "How do I configure SSO for my workspace?"  
+**Top result:** sso-guide (rerank score 5.6905), ahead of billing-guide and export-guide (both approximately -11.31).
+
+The real cross-encoder loaded and ranked the relevant synthetic SSO document first. This is a smoke test, not a measurement of reranker lift across the complete 125-query retrieval benchmark.
