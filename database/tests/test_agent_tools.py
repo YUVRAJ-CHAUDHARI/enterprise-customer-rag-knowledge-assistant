@@ -1,6 +1,7 @@
 import os,uuid
 import psycopg,pytest
 from app.agent_tools import TicketingAdapter
+from app.database import engine
 ADMIN=os.getenv("DATABASE_ADMIN_URL");RUNTIME=os.getenv("DATABASE_URL")
 pytestmark=pytest.mark.skipif(not ADMIN or not RUNTIME,reason="PostgreSQL integration credentials required")
 def test_agent_tables_rls_and_idempotency():
@@ -11,7 +12,7 @@ def test_agent_tables_rls_and_idempotency():
   c.execute("INSERT INTO customers(id,tenant_id,external_ref,full_name,status) VALUES (%s,%s,%s,'Ticket test customer','active')",(customer_id,a,customer_ref))
   c.commit()
  try:
-  ticketing=TicketingAdapter()
+  assert engine is not None, 'DATABASE_URL must configure the persistent adapter for this integration test'\n  ticketing=TicketingAdapter()
   principal={"tenant_id":a,"membership_id":None}
   payload={"customer_id":customer_ref,"subject":"Persistent ticket integration","description":"Verify approval-gated ticket persistence.","priority":"normal"}
   created=ticketing.create(principal,payload,key)
