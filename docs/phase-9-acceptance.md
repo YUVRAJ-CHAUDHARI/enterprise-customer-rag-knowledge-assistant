@@ -1,20 +1,20 @@
 # Phase 9.10 — Production-like acceptance record
 
 **Scope:** Cloud-free local Docker Compose deployment.  
-**Status:** Automated acceptance passed on commit `8228ce10d3f13e14e5e53da40fc64a6d0f02af95`. Manual production-readiness checks remain; this repository is not production-ready.
+**Status:** Automated acceptance passed on implementation commit `8228ce10d3f13e14e5e53da40fc64a6d0f02af95`. The later commit `3d8566c776c5efb3ee8f9bf72412b278db983a8d` updates this record only. Manual production-readiness checks remain; this repository is not production-ready.
 
 | Gate | Implementation | Evidence / remaining work |
 |---|---|---|
 | 9.1 Audit | Repository and infrastructure audit recorded | Complete; see phase-9-audit.md |
-| 9.2 Container hardening | Non-root backend, production frontend, health checks, restrictions and hardened Compose overlay | Current-head hardened runtime startup passed, including worker and retention process/database health checks |
+| 9.2 Container hardening | Non-root backend, production frontend, health checks, restrictions and hardened Compose overlay | Hardened runtime startup passed on the implementation commit, including worker and retention process/database health checks |
 | 9.3 Secrets/configuration | Hardened profile requires DB, JWT, OIDC and Keycloak values; demo login disabled in production mode | Compose validation passed with CI-only dummy secrets; operators must supply unique local secrets |
 | 9.4 Backup/recovery | GPG-encrypted pg_dump and guarded restore scripts | Automated CI backup-delete-restore-verify smoke passed |
-| 9.5 Ingress/TLS | Caddy internal TLS for localhost, reverse proxy and explicit metrics denial | Current-head HTTPS health check, API health, public metrics 404 and no direct DB/API/web host-port checks passed. Workstation CA trust remains manual |
-| 9.6 Identity | Authorization Code + PKCE S256, callback, server-resolved profile and sessionStorage | Current-head Keycloak browser PKCE login/logout workflow passed; production IdP lifecycle review remains |
+| 9.5 Ingress/TLS | Caddy internal TLS for localhost, reverse proxy and explicit metrics denial | Implementation-commit HTTPS health check, API health, public metrics 404 and no direct DB/API/web host-port checks passed. Workstation CA trust remains manual |
+| 9.6 Identity | Authorization Code + PKCE S256, callback, server-resolved profile and sessionStorage | Implementation-commit Keycloak browser PKCE login/logout workflow passed; production IdP lifecycle review remains |
 | 9.7 CI/CD | Compose validation, production frontend build, backend/database/OIDC and operations workflows | CI checks exist; image publishing/signing intentionally omitted; no cloud deploy |
 | 9.8 Reliability | Health checks, restart policies, process limits and reduced container privileges | Local controls implemented; host-level/multi-node resilience not proven |
 | 9.9 Observability | Prometheus config/rules, Grafana dashboard provisioning and internal metrics endpoint | Prometheus config/rule checks passed; notification delivery and durable multi-instance metrics remain open |
-| 9.10 Acceptance | Runbooks and acceptance matrix | All six current-head automated workflows passed. Manual accessibility/security review, host resource/recovery validation and load/HA evidence remain open |
+| 9.10 Acceptance | Runbooks and acceptance matrix | All six automated workflows passed on the implementation commit. Manual accessibility/security review, host resource/recovery validation and load/HA evidence remain open |
 
 ## Automated evidence on the accepted feature-branch head
 
