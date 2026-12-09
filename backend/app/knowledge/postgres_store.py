@@ -140,7 +140,10 @@ class PostgresKnowledgeStore:
         }
 
     def search(self, tenant_id: str, role_code: str, query: str,
-               query_vector: list[float] | None, limit: int = 5) -> list[dict]:
+               query_vector: list[float] | None, limit: int = 5,
+               retrieval_mode: str = "hybrid") -> list[dict]:
+        if retrieval_mode not in {"sparse", "dense", "hybrid"}:
+            raise ValueError("retrieval_mode must be sparse, dense or hybrid")
         vector_literal = ("[" + ",".join(str(value) for value in query_vector) + "]"
                           if query_vector else None)
         with tenant_transaction(tenant_id, self.engine) as connection:
@@ -168,7 +171,8 @@ class PostgresKnowledgeStore:
                         (ORDER BY ts_rank_cd(to_tsvector('english', content),
                                              websearch_to_tsquery('english', :query)) DESC) AS rank
                     FROM visible
-                    WHERE to_tsvector('english', content) @@ websearch_to_tsquery('english', :query)
+                    WHERE :use_sparse
+                      AND to_tsvector('english', content) @@ websearch_to_tsquery('english', :query)
                 ),
                 dense AS (
                     SELECT id, row_number() OVER
@@ -194,7 +198,8 @@ class PostgresKnowledgeStore:
                 "role_code": role_code,
                 "query": query,
                 "query_vector": vector_literal,
-                "use_dense": query_vector is not None,
+                "use_sparse": retrieval_mode in {"sparse", "hybrid"},
+                "use_dense": retrieval_mode in {"dense", "hybrid"} and query_vector is not None,
                 "rrf_k": 60,
                 "limit": limit,
             }).mappings().all()
