@@ -2,8 +2,10 @@ localhost:8443 {
     tls internal
     encode zstd gzip
 
-    @internalMetrics path /api/metrics
-    respond @internalMetrics 404
+    # Keep the internal metrics endpoint inaccessible through public ingress.
+    handle /api/metrics {
+        respond 404
+    }
 
     handle_path /api/* {
         reverse_proxy api:8000
