@@ -46,7 +46,8 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Run a real cross-encoder reranker smoke benchmark in the model-evaluation CI workflow.
 - [x] Build a frozen 125-case synthetic evaluation dataset and fictional corpus; add reproducible lexical-baseline Recall@k, MRR@k and nDCG@k benchmark runner to CI.
 - [x] Add a local NLI claim-entailment evaluator, synthetic faithfulness golden set, benchmark runner and dedicated GitHub Actions evaluation job.
-- [ ] Execute configured dense/hybrid/reranker benchmark with a real PostgreSQL tenant and embedding provider; review NLI thresholds against domain-expert human-adjudicated cases; review thresholds against domain-expert human-adjudicated cases and enforce release gates.
+- [x] Execute configured local PostgreSQL + pgvector dense/hybrid/reranker benchmark on 25 synthetic queries and publish metrics.
+- [ ] Run the full 125-query set and expand to domain-expert human-adjudicated examples; validate release thresholds on real target-domain documents. review thresholds against domain-expert human-adjudicated cases and enforce release gates.
 
 **Exit:** Workflow regression tests pass; configured service integration and measured benchmark gates are published.
 
