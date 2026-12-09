@@ -100,3 +100,27 @@ The persistence integration test now exercises sparse-only, dense-only and hybri
 **Top result:** sso-guide (rerank score 5.6905), ahead of billing-guide and export-guide (both approximately -11.31).
 
 The real cross-encoder loaded and ranked the relevant synthetic SSO document first. This is a smoke test, not a measurement of reranker lift across the complete 125-query retrieval benchmark.
+
+
+## Configured local PostgreSQL dense/hybrid and reranker benchmark
+
+**CI run:** https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48294582906  
+**Database:** PostgreSQL + pgvector  
+**Embedding model:** sentence-transformers/all-mpnet-base-v2 (768 dimensions, zero-padded to the 1536-dimensional schema)  
+**Reranker:** cross-encoder/ms-marco-MiniLM-L-6-v2  
+**Corpus:** 10 synthetic documents  
+**Queries:** 25 synthetic queries, k=5  
+**Provider:** local; no hosted embedding API key required
+
+| Retrieval mode | Recall@5 | MRR@5 | nDCG@5 |
+|---|---:|---:|---:|
+| Sparse, raw | 0.5200 | 0.5200 | 0.5200 |
+| Sparse, reranked | 0.5200 | 0.5200 | 0.5200 |
+| Dense, raw | 1.0000 | 0.9333 | 0.9505 |
+| Dense, reranked | 1.0000 | 1.0000 | 1.0000 |
+| Hybrid, raw | 1.0000 | 0.9600 | 0.9705 |
+| Hybrid, reranked | 1.0000 | 1.0000 | 1.0000 |
+
+The cross-encoder improved dense MRR by 0.0667 and hybrid MRR by 0.0400 on this fixture. It did not improve sparse-only retrieval. The benchmark calculates relevance at document level and deduplicates repeated chunks before nDCG; a regression test ensures all retrieval metrics remain in [0,1]. An earlier run exposed duplicate-chunk inflation in nDCG, and those invalid figures were discarded.
+
+These results validate the configured local retrieval path and demonstrate a reranker lift on this small synthetic set. They are not production quality measurements, do not establish generalization to customer documents, and should be repeated on a larger human-reviewed domain corpus before being used as release targets.
