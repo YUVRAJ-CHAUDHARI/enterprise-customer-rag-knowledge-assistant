@@ -105,3 +105,47 @@ def test_customer_adapter_does_not_retry_not_found(monkeypatch):
     monkeypatch.setattr("app.agent_tools.httpx.get", fake_get)
     assert CustomerAdapter().lookup(agent(), "missing-customer") is None
     assert calls["count"] == 1
+
+
+
+def test_ticket_provider_list_is_tenant_scoped_and_minimizes_fields(monkeypatch):
+    import httpx
+    from app.agent_tools import TicketingAdapter
+
+    captured = {}
+
+    class Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"tickets": [{
+                "id": "remote-1", "subject": "SSO outage", "description": "Investigate",
+                "status": "open", "priority": "high", "internal_secret": "must-not-leak",
+            }]}
+
+    def fake_get(url, **kwargs):
+        captured["url"] = url
+        captured.update(kwargs)
+        return Response()
+
+    monkeypatch.setenv("TICKETING_API_BASE_URL", "https://tickets.example.test")
+    monkeypatch.setenv("TICKETING_API_TOKEN", "test-token")
+    monkeypatch.setattr(httpx, "get", fake_get)
+    result = TicketingAdapter().list({"tenant_id": "tenant-northstar"})
+
+    assert captured["url"] == "https://tickets.example.test/v1/tickets"
+    assert captured["headers"]["X-Tenant-ID"] == "tenant-northstar"
+    assert result == [{
+        "id": "remote-1", "subject": "SSO outage", "description": "Investigate",
+        "status": "open", "priority": "high",
+    }]
+
+
+def test_ticket_provider_list_fails_closed_without_credentials(monkeypatch):
+    from app.agent_tools import TicketingAdapter
+
+    monkeypatch.setenv("TICKETING_API_BASE_URL", "https://tickets.example.test")
+    monkeypatch.delenv("TICKETING_API_TOKEN", raising=False)
+    with pytest.raises(RuntimeError, match="credential is missing"):
+        TicketingAdapter().list({"tenant_id": "tenant-northstar"})
