@@ -160,3 +160,50 @@ def test_cross_encoder_reranker_uses_configured_model_scores(monkeypatch):
     ranked = reranker.rerank("query", hits, limit=2)
     assert ranked[0]["document_id"] == "doc-b"
     assert ranked[0]["rerank_score"] == 0.9
+
+
+
+def test_local_embedding_provider_pads_and_caches_vectors(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from app.knowledge.embeddings import LocalSentenceTransformerEmbeddingProvider
+
+    class FakeSentenceTransformer:
+        def __init__(self, model_name):
+            assert model_name == "test-local-model"
+            self.calls = []
+
+        def encode(self, texts, convert_to_numpy, normalize_embeddings):
+            assert convert_to_numpy is True and normalize_embeddings is True
+            self.calls.append(list(texts))
+            return [[0.6, 0.8] for _ in texts]
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers",
+                        SimpleNamespace(SentenceTransformer=FakeSentenceTransformer))
+    provider = LocalSentenceTransformerEmbeddingProvider("test-local-model")
+    first = provider.embed(["SSO query", "SSO query"])
+    second = provider.embed(["SSO query"])
+    assert len(first[0]) == 1536
+    assert first[0][:2] == [0.6, 0.8]
+    assert all(value == 0.0 for value in first[0][2:])
+    assert first[0] == first[1] == second[0]
+    assert provider._model.calls == [["SSO query"]]
+
+
+def test_local_embedding_provider_rejects_oversized_vectors(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from app.knowledge.embeddings import LocalSentenceTransformerEmbeddingProvider
+
+    class FakeSentenceTransformer:
+        def __init__(self, _model_name):
+            pass
+
+        def encode(self, texts, **_kwargs):
+            return [[0.1] * 1537 for _ in texts]
+
+    monkeypatch.setitem(sys.modules, "sentence_transformers",
+                        SimpleNamespace(SentenceTransformer=FakeSentenceTransformer))
+    provider = LocalSentenceTransformerEmbeddingProvider("test-local-model")
+    with pytest.raises(ValueError, match="exceeds the pgvector schema"):
+        provider.embed(["too-large"])
