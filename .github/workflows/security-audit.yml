@@ -22,7 +22,7 @@ jobs:
           python -m pip install --upgrade pip pip-audit
           python -m pip install -e "./backend[dev]"
       - name: Audit Python dependencies
-        run: pip-audit
+        run: pip-audit --skip-editable
 
   frontend-audit:
     runs-on: ubuntu-latest
