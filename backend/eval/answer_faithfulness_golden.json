@@ -9,7 +9,7 @@
   },
   {
     "id": "faith-002",
-    "answer": "The assertion consumer service URL must match the identity provider configuration.",
+    "answer": "Administrators need the assertion consumer service URL.",
     "cited_evidence": [
       "Administrators need the identity provider entity ID issuer URL assertion consumer service ACS URL metadata XML and valid signing certificate."
     ],
