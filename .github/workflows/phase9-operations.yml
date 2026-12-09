@@ -99,7 +99,7 @@ jobs:
           set -euo pipefail
           ingress_ready=false
           for attempt in $(seq 1 30); do
-            if curl --noproxy '*' --insecure --fail --silent --connect-timeout 2 --max-time 5 https://127.0.0.1:8443/healthz >/dev/null; then
+            if curl --noproxy '*' --connect-to localhost:8443:127.0.0.1:8443 --insecure --fail --silent --connect-timeout 2 --max-time 5 https://localhost:8443/healthz >/dev/null; then
               ingress_ready=true
               break
             fi
@@ -109,11 +109,11 @@ jobs:
             docker compose -f docker-compose.yml -f docker-compose.hardened.yml ps -a
             docker compose -f docker-compose.yml -f docker-compose.hardened.yml port ingress 8443 || true
             docker compose -f docker-compose.yml -f docker-compose.hardened.yml logs --no-color --tail=100 ingress web || true
-            curl --noproxy '*' --insecure --verbose --connect-timeout 3 --max-time 10 https://127.0.0.1:8443/healthz || true
+            curl --noproxy '*' --connect-to localhost:8443:127.0.0.1:8443 --insecure --verbose --connect-timeout 3 --max-time 10 https://localhost:8443/healthz || true
             exit 1
           fi
-          curl --noproxy '*' --insecure --fail --connect-timeout 5 --max-time 15 https://127.0.0.1:8443/api/health
-          metrics_status=$(curl --noproxy '*' --insecure --silent --connect-timeout 5 --max-time 15 --output /dev/null --write-out '%{http_code}' https://127.0.0.1:8443/api/metrics)
+          curl --noproxy '*' --connect-to localhost:8443:127.0.0.1:8443 --insecure --fail --connect-timeout 5 --max-time 15 https://localhost:8443/api/health
+          metrics_status=$(curl --noproxy '*' --connect-to localhost:8443:127.0.0.1:8443 --insecure --silent --connect-timeout 5 --max-time 15 --output /dev/null --write-out '%{http_code}' https://localhost:8443/api/metrics)
           test "$metrics_status" = "404"
           timeout 30s docker compose -f docker-compose.yml -f docker-compose.hardened.yml config --format json | python -c 'import json,sys; d=json.load(sys.stdin); assert not d["services"]["db"].get("ports"); assert not d["services"]["api"].get("ports"); assert not d["services"]["web"].get("ports"); p=d["services"]["ingress"]["ports"]; assert any(x.get("host_ip")=="127.0.0.1" and str(x.get("published"))=="8443" for x in p); print("Hardened ingress/network boundary checks passed")'
       - name: Stop hardened stack
