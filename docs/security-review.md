@@ -6,14 +6,14 @@
 
 The remediation branch adds:
 
-- .github/workflows/security-audit.yml — runs pip-audit against installed Python dependencies and npm audit with high-severity threshold.
+- .github/workflows/security-audit.yml — runs pip-audit against installed Python dependencies including the optional NLI/reranker evaluation extra, and npm audit with high-severity threshold.
 - .github/dependabot.yml — weekly update monitoring for pip, npm and GitHub Actions dependencies.
 
 Verified CI evidence:
 
-- Dependency audit workflow: [run 48291757129](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291757129) — Python audit reported no known vulnerabilities; frontend audit reported 0 vulnerabilities.
+- Dependency audit workflow: [run 48294582875](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291757129) — Python audit reported no known vulnerabilities; frontend audit reported 0 vulnerabilities.
 - The initial scan identified pytest 8.4.2 with PYSEC-2026-1845. The development dependency was upgraded to pytest >=9.0.3,<10, which is the listed fixed version range.
-- The audit skips the repository's editable local package itself; its declared and installed dependencies are audited.
+- The latest audit also installs and audits the optional sentence-transformers evaluation dependency. The audit skips the repository's editable local package itself; its declared and installed dependencies are audited.
 
 ## Remaining security review
 
