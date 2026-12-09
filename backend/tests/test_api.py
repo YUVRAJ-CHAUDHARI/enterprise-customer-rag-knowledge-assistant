@@ -93,7 +93,7 @@ def test_ticket_is_idempotent_and_requires_approval_before_creation():
 def test_customer_cannot_create_ticket():
     headers = login("maya@northstar.demo", "maya-demo")
     headers["Idempotency-Key"] = "customer-ticket-001"
-    payload = {"subject": "Please escalate", "description": "I need a support agent to help."}
+    payload = {"customer_id": "customer-maya", "subject": "Please escalate", "description": "I need a support agent to help."}
     assert client.post("/tickets", headers=headers, json=payload).status_code == 403
 
 
