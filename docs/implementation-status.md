@@ -117,3 +117,4 @@ The remediation branch adds the following changes; verify the latest branch-head
 - The standalone local NLI benchmark passed on the synthetic 12-case set using cross-encoder/nli-deberta-v3-base: 12/12 accuracy, 0 false acceptances. This is not human-reviewed domain evidence; see docs/benchmark-results.md.
 
 - The real cross-encoder smoke benchmark passed with cross-encoder/ms-marco-MiniLM-L-6-v2, ranking the synthetic SSO guide first for an SSO configuration query. Full-corpus reranker lift remains pending the configured retrieval benchmark.
+- A cloud-free local embedding provider is available using sentence-transformers/all-mpnet-base-v2 (768 dimensions zero-padded to the existing 1536-dimensional pgvector schema); the configured PostgreSQL benchmark now runs against a dedicated synthetic tenant in CI.
