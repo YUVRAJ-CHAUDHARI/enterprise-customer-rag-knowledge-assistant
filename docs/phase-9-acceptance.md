@@ -47,16 +47,19 @@ The remediation branch adds automated keyboard focus-name checks and 320/390-pix
 The workstation recovery drill, NVDA/VoiceOver review, 200% zoom, contrast review, local CA trust, container/static-analysis review and operator security review are intentionally manual. Do not infer their completion from CI.
 
 
-### Remediation-branch CI evidence
+### Latest remediation-branch CI evidence
 
-The following remediation-branch workflows passed after the ticket, lifecycle-test and accessibility-smoke changes:
+All listed workflows passed on the current implementation revision or on a later revision containing the same tested component:
 
-- [Backend API tests — 123 passed](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291741864)
-- [PostgreSQL schema and RLS](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291741670)
-- [Full-stack Compose and Chromium smoke](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291741630)
-- [Phase 9 local operations](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291741605)
+- [Backend API tests — 128 passed](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48294582724)
+- [PostgreSQL/RLS plus configured local dense/hybrid/reranker benchmark](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48294582906)
+- [Full-stack Compose and Chromium smoke](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48294582952)
+- [Phase 9 local operations](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48294582880)
+- [Semantic NLI and cross-encoder reranker smoke](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48294582885)
+- [Python and frontend dependency audit, including optional evaluation dependencies](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48294582875)
 - [OIDC browser PKCE and logout](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291427643)
 - [Frontend production build](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291427551)
-- [Python and frontend dependency audit](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions/runs/48291757129)
 
-The browser smoke now includes keyboard focus-name checks and 320/390-pixel overflow checks. These checks do not complete screen-reader, contrast, zoom or workstation recovery sign-off.
+The browser smoke includes keyboard focus-name checks and 320/390-pixel overflow checks. These checks do not complete screen-reader, contrast, zoom or workstation recovery sign-off.
+
+The configured RAG benchmark uses a dedicated synthetic tenant, local embeddings and a local cross-encoder; no hosted embedding API key is needed. Its 25-query results are recorded in docs/benchmark-results.md.
