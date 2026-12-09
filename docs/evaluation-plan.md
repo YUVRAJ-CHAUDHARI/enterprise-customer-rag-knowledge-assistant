@@ -113,3 +113,6 @@ python eval/run_semantic_faithfulness.py
 ```
 
 The default model is cross-encoder/nli-deberta-v3-base; override it with NLI_MODEL. Thresholds can be tuned with NLI_MIN_ACCURACY and NLI_MAX_FALSE_ACCEPTANCE_RATE. This benchmark is a model-assisted screening gate, not a replacement for domain-expert human adjudication.
+
+
+The remediation branch also adds .github/workflows/semantic-evaluation.yml to install the optional local NLI model and execute the semantic faithfulness benchmark in GitHub Actions. Check the workflow run before quoting its metrics; this job does not require a hosted LLM API key.
