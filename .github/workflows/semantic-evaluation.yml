@@ -26,3 +26,10 @@ jobs:
         env:
           HF_HOME: ${{ runner.temp }}/huggingface
         run: python eval/run_semantic_faithfulness.py
+
+      - name: Run configured cross-encoder reranker smoke
+        working-directory: backend
+        env:
+          HF_HOME: ${{ runner.temp }}/huggingface
+          RERANKER_MODEL: cross-encoder/ms-marco-MiniLM-L-6-v2
+        run: python eval/run_reranker_smoke.py
