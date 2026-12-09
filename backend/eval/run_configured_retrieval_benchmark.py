@@ -9,7 +9,7 @@ from pathlib import Path
 from docx import Document
 
 from app.database import engine
-from app.knowledge.embeddings import OpenAIEmbeddingProvider
+from app.knowledge.embeddings import (\n    LocalSentenceTransformerEmbeddingProvider,\n    OpenAIEmbeddingProvider,\n)
 from app.knowledge.evaluation import evaluate_retrieval
 from app.knowledge.pipeline import KnowledgePipeline
 from app.knowledge.postgres_store import PostgresKnowledgeStore
@@ -36,9 +36,15 @@ def main() -> int:
     if not tenant_id:
         raise RuntimeError("EVAL_TENANT_ID must identify a dedicated synthetic evaluation tenant")
 
-    embedder = OpenAIEmbeddingProvider()
-    if not embedder.api_key:
-        raise RuntimeError("OPENAI_API_KEY is required; sparse fallback is not accepted in this benchmark")
+    provider = os.getenv("EMBEDDING_PROVIDER", "openai").strip().lower()
+    if provider == "local":
+        embedder = LocalSentenceTransformerEmbeddingProvider()
+    elif provider == "openai":
+        embedder = OpenAIEmbeddingProvider()
+        if not embedder.api_key:
+            raise RuntimeError("OPENAI_API_KEY is required; sparse fallback is not accepted in this benchmark")
+    else:
+        raise RuntimeError("EMBEDDING_PROVIDER must be 'local' or 'openai'")
     reranker = CrossEncoderReranker()
     if not reranker.model_name:
         raise RuntimeError("RERANKER_MODEL is required to validate reranking")
@@ -48,6 +54,9 @@ def main() -> int:
 
     corpus = json.loads(CORPUS.read_text(encoding="utf-8"))
     dataset = json.loads(DATASET.read_text(encoding="utf-8"))
+    max_cases = int(os.getenv("EVAL_MAX_CASES", "0"))
+    if max_cases > 0:
+        dataset = dataset[:max_cases]
     document_ids = {}
     created_ids = []
     try:
@@ -86,7 +95,8 @@ def main() -> int:
         output = {
             "benchmark": "configured_postgres_dense_hybrid_reranking_v1",
             "database": "PostgreSQL + pgvector",
-            "embedding_model": embedder.model,
+            "embedding_provider": provider,
+            "embedding_model": getattr(embedder, "model_name", getattr(embedder, "model", "unknown")),
             "reranker_model": reranker.model_name,
             "tenant_scope": "dedicated synthetic evaluation tenant",
             "corpus_documents": len(corpus),
