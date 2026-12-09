@@ -78,7 +78,15 @@ services:
     restart: unless-stopped
 
   worker:
-    build: ./backend
+    build: ./backend    healthcheck:
+      # These are long-running queue consumers, not HTTP servers. Override the
+      # backend image's inherited /health probe with process + database liveness.
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0); from sqlalchemy import create_engine, text; e=create_engine(os.environ['WORKER_DATABASE_URL'], pool_pre_ping=True); c=e.connect(); c.execute(text('SELECT 1')); c.close(); e.dispose()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
     command: ["python", "-m", "app.knowledge.worker"]
     environment:
       WORKER_DATABASE_URL: postgresql+psycopg://app_worker:${WORKER_DB_PASSWORD:-local-worker-only-change-me}@db:5432/support_assistant
@@ -103,7 +111,15 @@ services:
     restart: unless-stopped
 
   retention:
-    build: ./backend
+    build: ./backend    healthcheck:
+      # These are long-running queue consumers, not HTTP servers. Override the
+      # backend image's inherited /health probe with process + database liveness.
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0); from sqlalchemy import create_engine, text; e=create_engine(os.environ['WORKER_DATABASE_URL'], pool_pre_ping=True); c=e.connect(); c.execute(text('SELECT 1')); c.close(); e.dispose()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
     command: ["python", "-m", "app.knowledge.retention"]
     environment:
       WORKER_DATABASE_URL: postgresql+psycopg://app_worker:${WORKER_DB_PASSWORD:-local-worker-only-change-me}@db:5432/support_assistant
