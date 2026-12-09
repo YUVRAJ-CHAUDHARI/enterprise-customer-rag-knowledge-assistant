@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Resolve dependency lock for audit
-        run: npm install --package-lock-only --ignore-scripts
+      - name: Install locked frontend dependencies
+        run: npm ci --ignore-scripts
       - name: Audit frontend dependencies
         run: npm audit --audit-level=high
