@@ -84,7 +84,7 @@ The status table below distinguishes implemented, CI-validated, and externally u
 | React UI and synthetic demo | Implemented in the feature branch; not production-ready |
 | Latest verified remediation CI | Backend 128 tests passed; PostgreSQL/RLS integration passed (including sparse/dense/hybrid query modes and persistent ticket isolation); frontend build, Chromium browser smoke, OIDC and local-operations workflows passed; dependency audit reported no known Python vulnerabilities and 0 frontend vulnerabilities; NLI gate passed 12/12; the real cross-encoder reranker ranked the SSO document first; and the local PostgreSQL benchmark reached 1.00 dense/hybrid Recall@5 and 1.00 reranked MRR@5 on 25 synthetic queries. See [GitHub Actions](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions) for current-head evidence |
 | Retrieval and semantic-evaluation tests | 128 backend tests passed; NLI model benchmark passed 12/12 synthetic cases and cross-encoder reranker smoke passed |
-| Measured retrieval/answer evaluation results | Not published; current golden fixture is a small smoke set |
+| Measured retrieval/answer evaluation results | Synthetic configured retrieval and NLI smoke results are published; full 125-query configured benchmark and human-adjudicated domain evaluation remain pending |
 
 **Important:** A schema and design documents do not make this a completed or production-ready application. Features will be marked implemented only after code and relevant tests exist. Metrics are targets until measured.
 
