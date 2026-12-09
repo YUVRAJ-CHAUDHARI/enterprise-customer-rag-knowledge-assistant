@@ -32,7 +32,7 @@ All six GitHub Actions workflows passed on commit `8228ce10d3f13e14e5e53da40fc64
 See [Manual UX and workstation acceptance checklist](manual-acceptance-checklist.md) for the evidence record and step-by-step procedure.
 
 1. Manual keyboard, screen-reader, focus and contrast review.
-2. Dependency and container vulnerability scan review, with findings triaged and remediated.
+2. Container/static-analysis scan review and manual findings triage; Python/npm dependency audits passed on the remediation branch.
 3. Host-level resource-pressure and recovery testing, beyond the automated database backup/restore smoke.
 4. Load testing to establish throughput and latency targets; HA and multi-host recovery are not demonstrated by this single-host setup.
 5. Operators must install/trust the local Caddy root CA on their own workstation and supply unique secrets.
@@ -44,4 +44,4 @@ See [Manual UX and workstation acceptance checklist](manual-acceptance-checklist
 
 The remediation branch adds automated keyboard focus-name checks and 320/390-pixel horizontal-overflow checks to frontend/e2e/smoke.mjs. The full-stack workflow executes this browser test and uploads genuine screenshots/video as artifacts. The current branch-head workflow must pass before these new checks are considered validated.
 
-The workstation recovery drill, NVDA/VoiceOver review, 200% zoom, contrast review, local CA trust and operator security review are intentionally manual. Do not infer their completion from CI.
+The workstation recovery drill, NVDA/VoiceOver review, 200% zoom, contrast review, local CA trust, container/static-analysis review and operator security review are intentionally manual. Do not infer their completion from CI.
