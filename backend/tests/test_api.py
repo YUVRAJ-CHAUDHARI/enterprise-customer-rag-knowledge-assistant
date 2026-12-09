@@ -3,7 +3,8 @@ from fastapi.testclient import TestClient
 from reportlab.pdfgen import canvas
 from io import BytesIO
 
-from app.main import app, tickets, idempotency
+from app.main import app
+from app.agent_tools import tool_service
 from app.knowledge.pipeline import knowledge_pipeline
 
 client = TestClient(app)
@@ -24,9 +25,12 @@ def make_pdf(text="Enable SSO from the security settings page."):
 
 
 @pytest.fixture(autouse=True)
-def clear_demo_state():
-    tickets.clear()
-    idempotency.clear()
+def clear_demo_state(monkeypatch):
+    monkeypatch.setattr(tool_service.repository, "engine", lambda: None)
+    tool_service.repository.rows.clear()
+    tool_service.repository.keys.clear()
+    tool_service.repository.events.clear()
+    tool_service.ticketing.rows.clear()
     knowledge_pipeline._documents.clear()
     knowledge_pipeline._chunks.clear()
     yield
@@ -67,15 +71,23 @@ def test_cross_tenant_customer_is_not_found():
     assert client.get("/customers/customer-olivia", headers=headers).status_code == 404
 
 
-def test_ticket_is_idempotent():
-    headers = login("agent@northstar.demo", "northstar-demo")
-    headers["Idempotency-Key"] = "northstar-case-0001"
-    payload = {"subject": "SSO login outage", "description": "All users are blocked from signing in."}
-    first = client.post("/tickets", headers=headers, json=payload)
-    second = client.post("/tickets", headers=headers, json=payload)
-    assert first.status_code == 201 and second.status_code == 201
-    assert first.json()["ticket"]["id"] == second.json()["ticket"]["id"]
+def test_ticket_is_idempotent_and_requires_approval_before_creation():
+    agent = login("agent@northstar.demo", "northstar-demo")
+    admin = login("admin@northstar.demo", "northstar-admin")
+    agent["Idempotency-Key"] = "northstar-case-0001"
+    payload = {"customer_id": "customer-maya", "subject": "SSO login outage",
+               "description": "All users are blocked from signing in."}
+    first = client.post("/tickets", headers=agent, json=payload)
+    second = client.post("/tickets", headers=agent, json=payload)
+    assert first.status_code == 202 and second.status_code == 202
+    assert first.json()["approval"]["id"] == second.json()["approval"]["id"]
     assert second.json()["duplicate"] is True
+    assert client.get("/tickets", headers=agent).json()["tickets"] == []
+    approval_id = first.json()["approval"]["id"]
+    assert client.post(f"/agent/approvals/{approval_id}/decision", headers=admin,
+                       json={"decision": "approve"}).status_code == 200
+    queue = client.get("/tickets", headers=agent).json()["tickets"]
+    assert len(queue) == 1 and queue[0]["subject"] == payload["subject"]
 
 
 def test_customer_cannot_create_ticket():
@@ -155,12 +167,18 @@ def test_operational_metrics_are_admin_only():
 
 def test_ticket_queue_is_tenant_scoped_and_support_only():
     northstar = login("agent@northstar.demo", "northstar-demo")
+    northstar_admin = login("admin@northstar.demo", "northstar-admin")
     bluepeak = login("agent@bluepeak.demo", "bluepeak-demo")
     customer = login("maya@northstar.demo", "maya-demo")
     northstar["Idempotency-Key"] = "northstar-queue-case-01"
-    payload = {"subject": "SSO queue test", "description": "Please investigate the sign in issue."}
+    payload = {"customer_id": "customer-maya", "subject": "SSO queue test",
+               "description": "Please investigate the sign in issue."}
     created = client.post("/tickets", headers=northstar, json=payload)
-    assert created.status_code == 201
+    assert created.status_code == 202
+    approval_id = created.json()["approval"]["id"]
+    assert client.get("/tickets", headers=northstar).json()["tickets"] == []
+    assert client.post(f"/agent/approvals/{approval_id}/decision", headers=northstar_admin,
+                       json={"decision": "approve"}).status_code == 200
     assert len(client.get("/tickets", headers=northstar).json()["tickets"]) == 1
     assert client.get("/tickets", headers=bluepeak).json()["tickets"] == []
     assert client.get("/tickets", headers=customer).status_code == 403
