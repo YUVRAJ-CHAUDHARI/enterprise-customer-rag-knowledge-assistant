@@ -149,7 +149,7 @@ The `feat/complete-mvp-foundation` branch contains the synthetic demo and a Post
 - API tests covering citation responses, abstention, customer ownership, cross-tenant denial and idempotent ticket creation.
 - Backend test workflow and local Docker Compose application services.
 
-**Demo limitations:** S3/KMS, ClamAV, embeddings, reranking and OIDC require explicit configuration for external-service validation. The support UI, customer data and ticketing provider are synthetic/demo integrations. The LangGraph RAG workflow and deterministic fallback are implemented; semantic NLI and configured PostgreSQL dense/hybrid/reranker benchmark runners are available but require local model/provider configuration before measured results can be claimed. This is a portfolio implementation, not a production-ready service. See [Implementation Status](docs/implementation-status.md), [Evaluation Plan](docs/evaluation-plan.md) and [API Contract](docs/api-contract.md).
+**Demo limitations:** S3/KMS, ClamAV, embeddings, reranking and OIDC require explicit configuration for external-service validation. The support UI, customer data and ticketing provider are synthetic/demo integrations. The LangGraph RAG workflow and deterministic fallback are implemented; configured local PostgreSQL dense/hybrid/reranker and NLI smoke measurements are published for synthetic fixtures. Full 125-query configured evaluation, human-adjudicated domain evaluation and hosted-provider validation remain pending. This is a portfolio implementation, not a production-ready service. See [Implementation Status](docs/implementation-status.md), [Evaluation Plan](docs/evaluation-plan.md) and [API Contract](docs/api-contract.md).
 
 ### Run the application locally
 
