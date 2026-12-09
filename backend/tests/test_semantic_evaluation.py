@@ -36,7 +36,7 @@ def test_nli_evaluator_supports_claim_when_evidence_entails_it():
 
 
 def test_nli_evaluator_rejects_contradicted_and_neutral_claims():
-    model = FakeNLIModel([[0.91, 0.04, 0.05], [0.05, 0.08, 0.87]])
+    model = FakeNLIModel([[0.91, 0.04, 0.05], [0.05, 0.10, 0.85], [0.05, 0.08, 0.87], [0.05, 0.08, 0.87]])
     result = CrossEncoderEntailmentEvaluator(model=model).evaluate(
         "The product launches tomorrow. A refund is always automatic.",
         ["The product launch date is not announced.",
