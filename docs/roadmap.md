@@ -62,7 +62,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Verify browser OIDC state is sessionStorage-only and cleared on logout; automatic silent renewal is disabled and access-token expiry requires reauthentication.
 - [ ] Implement and validate refresh-token rotation/revocation if it remains a V1 requirement; it is not implemented in the current session-only design.
 - [x] Revoke an active membership while retaining the already-issued token and verify access is denied.
-- [x] Verify backend/API, PostgreSQL/RLS, frontend, full-stack and OIDC CI workflows pass on commit `f9e6030ffd9ab375da8df826cae466171a452480`.
+- [x] Verify backend/API, PostgreSQL/RLS, frontend, full-stack and OIDC CI workflows pass on the earlier identity integration revision; rerun evidence is tracked on the remediation branch Actions page.
 
 **Exit:** Provider-backed identity and authorization behavior is reproducible and audited. Local Keycloak + PostgreSQL integration is validated in CI. Hosted identity-provider provisioning/deprovisioning automation and production IdP operations remain deployment/integration work.
 
@@ -76,14 +76,14 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Authenticated catalog, execution, approval queue, decision and tenant-admin audit endpoints.
 - [x] Unit, API and database RLS/idempotency tests added.
 - [x] Route the legacy POST /tickets endpoint through the same approval/idempotency/audit service as agent tools; use tenant-scoped persistent ticket listing.
-- [x] Backend API, PostgreSQL/RLS, frontend build, full-stack Compose and Keycloak OIDC CI workflows pass on commit `b0fed4c07d55b54c8a1fbcffa49ffa677a2b459a`.
+- [x] Backend API, PostgreSQL/RLS, frontend build, full-stack Compose and Keycloak OIDC CI workflows pass on the earlier agent-tools revision; ticket approval unification is covered by remediation-branch tests.
 - [ ] Configure and live-validate real external customer and ticketing providers; current demo ticket queue is synthetic.
 
 **Exit:** Agent actions are narrow, authorized, auditable and safe to retry. External provider behavior remains environment-dependent.
 
 ## Phase 7 — Evaluation, observability and governance
 - [x] Build and version 125 synthetic evaluation cases and a 10-document fictional corpus.
-- [x] Extend evaluation beyond retrieval with a versioned deterministic answer-grounding benchmark; retain citation, abstention, workflow, agent-tool and security regression tests. Semantic entailment and human-reviewed faithfulness remain pending.
+- [x] Extend evaluation beyond retrieval with a versioned deterministic answer-grounding benchmark and local NLI evaluator; retain citation, abstention, workflow, agent-tool and security regression tests. Human-reviewed faithfulness and configured model evaluation remain pending.
 - [x] Add request correlation IDs, structured redacted request logs, process-local HTTP latency/request metrics, RAG outcome counters, and configurable LLM token/cost metrics (cost rates default to zero until configured).
 - [x] Add optional OpenTelemetry spans for HTTP requests, RAG workflows and retrieval, exported through OTLP/HTTP when configured.
 - [x] Add tenant-admin operational dashboard cards for HTTP requests, average latency, LLM tokens and estimated cost.
@@ -113,7 +113,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] 9.7 Add CI validation for hardened Compose and production frontend image build. Image publishing/signing is intentionally omitted; no registry or cloud deployment required.
 - [x] 9.8 Add backend health check, restart behavior and process/resource restrictions in the local Compose overlay. Host-level resource isolation and multi-host resilience remain outside local validation.
 - [x] 9.9 Keep optional OpenTelemetry/Prometheus metrics integration and document process-local metric and single-host limitations; durable storage and alert delivery remain open.
-- [ ] 9.10 Final acceptance remains pending successful current-head full-stack E2E, encrypted restore CI result, live browser PKCE acceptance, dependency/security scan review and manual accessibility/recovery validation.
+- [ ] 9.10 Final acceptance remains pending successful current-head full-stack E2E, encrypted restore CI result, live browser PKCE acceptance, dependency/security scan review and manual accessibility/recovery validation. See [manual acceptance checklist](manual-acceptance-checklist.md).
 
 **Constraint:** No cloud account, paid hosting or public deployment is assumed. Local validation does not prove production-scale readiness. See [Phase 9 audit](phase-9-audit.md) and [local deployment guide](local-deployment.md).
 
