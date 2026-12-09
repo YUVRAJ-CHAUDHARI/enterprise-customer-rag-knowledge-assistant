@@ -118,3 +118,4 @@ The remediation branch adds the following changes; verify the latest branch-head
 
 - The real cross-encoder smoke benchmark passed with cross-encoder/ms-marco-MiniLM-L-6-v2, ranking the synthetic SSO guide first for an SSO configuration query. Full-corpus reranker lift remains pending the configured retrieval benchmark.
 - A cloud-free local embedding provider is available using sentence-transformers/all-mpnet-base-v2 (768 dimensions zero-padded to the existing 1536-dimensional pgvector schema); the configured PostgreSQL benchmark now runs against a dedicated synthetic tenant in CI.
+- Configured local PostgreSQL + pgvector benchmark passed on 10 synthetic docs / 25 queries: dense Recall@5 1.00, hybrid Recall@5 1.00; reranked dense and hybrid MRR@5/nDCG@5 both 1.00. Sparse Recall@5 was 0.52. These are synthetic fixture results; full details and limitations are in docs/benchmark-results.md.
