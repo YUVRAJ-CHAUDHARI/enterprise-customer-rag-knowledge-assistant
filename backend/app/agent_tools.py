@@ -116,8 +116,27 @@ class TicketingAdapter:
         if os.getenv("APP_ENV","development").lower()=="production":raise RuntimeError("Ticketing API or PostgreSQL required")
         scope=(p["tenant_id"],key)
         with self.lock:
-            if scope not in self.rows:self.rows[scope]={"id":"TCK-"+uuid.uuid4().hex[:8].upper(),"subject":payload["subject"],"status":"open"}
-            return dict(self.rows[scope])
+            if scope not in self.rows:
+                self.rows[scope]={"id":"TCK-"+uuid.uuid4().hex[:8].upper(),
+                                  "tenant_id":p["tenant_id"],"subject":payload["subject"],
+                                  "description":payload["description"],"status":"open"}
+            return {k:v for k,v in self.rows[scope].items() if k!="tenant_id"}
+
+    def list(self,p):
+        """Return only tickets belonging to the authenticated tenant."""
+        from .database import engine,tenant_transaction
+        if engine is not None:
+            from sqlalchemy import text
+            with tenant_transaction(p["tenant_id"],engine) as c:
+                rows=c.execute(text("""SELECT id,subject,description,status,priority,created_at
+                  FROM support_tickets WHERE tenant_id=:t ORDER BY created_at DESC LIMIT 100"""),
+                  {"t":p["tenant_id"]}).mappings().all()
+            return [safe_row(row) for row in rows]
+        if os.getenv("APP_ENV","development").lower()=="production":
+            raise RuntimeError("PostgreSQL or ticketing provider is required")
+        with self.lock:
+            return [{k:v for k,v in row.items() if k!="tenant_id"}
+                    for row in self.rows.values() if row.get("tenant_id")==p["tenant_id"]]
 
 class ApprovalRepository:
     def __init__(self):self.rows={};self.keys={};self.events=[];self.lock=threading.RLock()
