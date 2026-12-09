@@ -29,7 +29,7 @@ A support agent or customer asks a question through a web console. The applicati
 
 ![System architecture](docs/assets/system-architecture.svg)
 
-*Logical target architecture. Application modules shown here are planned until marked implemented in the status table.*
+*Logical architecture; use the repository status table and current CI runs to distinguish implemented code, automated validation, and external-service acceptance.*
 
 See [Architecture](docs/architecture.md) for the request lifecycle, trust boundaries, and component responsibilities.
 
@@ -52,12 +52,12 @@ See [Architecture](docs/architecture.md) for the request lifecycle, trust bounda
 - **FastAPI + Python:** typed APIs and integration services.
 - **LangGraph:** bounded workflow orchestration; not an unrestricted autonomous agent.
 - **PostgreSQL + pgvector:** relational system of record, dense embeddings, and PostgreSQL full-text search.
-- **React + TypeScript:** planned support-facing web experience.
+- **React + TypeScript:** implemented support-facing synthetic demo console; manual accessibility and production UX acceptance remain open.
 - **Provider adapters:** isolate model, customer-system, and ticketing integrations.
-- **Langfuse + structured telemetry:** planned tracing and LLM observability.
+- **Structured telemetry + optional OpenTelemetry:** implemented request correlation, process-local metrics and optional tracing; durable multi-instance metrics and alert delivery remain open.
 - **Docker Compose:** reproducible local development environment.
 
-These are planned application-level choices unless explicitly marked as implemented below.
+The status table below distinguishes implemented, CI-validated, and externally unvalidated capabilities.
 
 ## Repository status — honest implementation tracking
 
@@ -82,8 +82,8 @@ These are planned application-level choices unless explicitly marked as implemen
 | OIDC JWT validation and DB membership resolution | Implemented behind provider configuration; real IdP integration pending |
 | Retention and physical purge worker | Implemented; object-version lifecycle and legal-hold policy remain infrastructure responsibilities |
 | React UI and synthetic demo | Implemented in the feature branch; not production-ready |
-| Latest CI on feature branch | Backend, database/RLS and frontend passed; full-stack Compose smoke test still running |
-| Retrieval metric unit tests | Added; latest CI pending |
+| Latest CI on remediation branch | Backend, database/RLS, frontend, OIDC, full-stack and local-operations workflows are being rerun after remediation changes; see [GitHub Actions](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions) for current-head results |
+| Retrieval and semantic-evaluation tests | Added; latest-head CI result pending |
 | Measured retrieval/answer evaluation results | Not published; current golden fixture is a small smoke set |
 
 **Important:** A schema and design documents do not make this a completed or production-ready application. Features will be marked implemented only after code and relevant tests exist. Metrics are targets until measured.
@@ -112,7 +112,7 @@ The schema initialization script runs only when the PostgreSQL data volume is fi
 
 ## Showcase scenarios
 
-The repeatable, synthetic demo scripts are documented in [Demo scenarios](docs/demo-scenarios.md): cited product answers, troubleshooting, authorized customer context, cross-customer and cross-tenant denial, prompt-injection resistance, abstention, and idempotent human escalation. These are planned test scenarios, not claims that the workflows are already implemented.
+The repeatable, synthetic demo scripts are documented in [Demo scenarios](docs/demo-scenarios.md): cited product answers, troubleshooting, authorized customer context, cross-customer and cross-tenant denial, prompt-injection resistance, abstention, and idempotent human escalation. The demo implements these synthetic scenarios and has API/browser regression coverage; real customer/ticketing providers remain optional external integrations.
 
 ## Delivery roadmap
 
@@ -129,7 +129,7 @@ Full milestones and exit criteria: [Roadmap](docs/roadmap.md).
 
 ## Screenshots and evidence
 
-No application screenshots are published yet. The UI exists, but genuine screenshots should be captured from a verified end-to-end run. The [demo guide](docs/demo-scenarios.md) defines the six screenshots to capture after each flow is runnable. We will publish only genuine runs with synthetic data and measured results.
+Genuine desktop/mobile application screenshots are captured as CI artifacts from verified synthetic end-to-end runs; they are not committed as fabricated static evidence. See the [demo guide](docs/demo-scenarios.md) and latest full-stack workflow artifacts.
 
 ## Success criteria
 
@@ -149,7 +149,7 @@ The `feat/complete-mvp-foundation` branch contains the synthetic demo and a Post
 - API tests covering citation responses, abstention, customer ownership, cross-tenant denial and idempotent ticket creation.
 - Backend test workflow and local Docker Compose application services.
 
-**Demo limitations:** S3, KMS, embeddings, ClamAV, OIDC and reranking require explicit configuration and real infrastructure validation. The support UI, customer context and ticket actions remain synthetic/demo integrations; answer synthesis is deterministic and no LangGraph agent or hosted LLM is claimed. Retrieval evaluation scores have not yet been measured. This is a portfolio implementation, not a production-ready service. See [Implementation Status](docs/implementation-status.md) and [API Contract](docs/api-contract.md).
+**Demo limitations:** S3/KMS, ClamAV, embeddings, reranking and OIDC require explicit configuration for external-service validation. The support UI, customer data and ticketing provider are synthetic/demo integrations. The LangGraph RAG workflow and deterministic fallback are implemented; semantic NLI and configured PostgreSQL dense/hybrid/reranker benchmark runners are available but require local model/provider configuration before measured results can be claimed. This is a portfolio implementation, not a production-ready service. See [Implementation Status](docs/implementation-status.md), [Evaluation Plan](docs/evaluation-plan.md) and [API Contract](docs/api-contract.md).
 
 ### Run the application locally
 
