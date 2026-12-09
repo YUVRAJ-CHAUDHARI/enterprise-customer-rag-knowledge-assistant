@@ -33,7 +33,7 @@
 | FR-06 | Generate grounded answers with valid citations; clarify or abstain when evidence is weak. |
 | FR-07 | Fetch customer context through scoped provider adapters after authorization. |
 | FR-08 | Orchestrate bounded workflow states, timeouts, and controlled retries. |
-| FR-09 | Escalate unresolved/sensitive issues and create validated, idempotent support tickets. |
+| FR-09 | Escalate unresolved/sensitive issues and create validated, idempotent support tickets only through tenant-admin approval, with tenant-scoped persistence and audit. |
 | FR-10 | Trace retrieval, model/prompt version, tool outcomes, latency, tokens, cost, and audit events. |
 | FR-11 | Maintain synthetic evaluation data and regression/security tests. |
 

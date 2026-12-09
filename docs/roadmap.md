@@ -7,7 +7,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] FastAPI API and React/TypeScript synthetic support demo.
 - [x] Initial product flows, API contracts and demo scenarios.
 - [x] Docker Compose foundation and CI workflows.
-- [ ] Capture genuine screenshots from a verified end-to-end run.
+- [x] Capture genuine desktop/mobile screenshots as CI artifacts from verified synthetic end-to-end runs (Phase 8 evidence).
 
 **Exit:** A reviewer can understand and run the synthetic showcase.
 
@@ -27,6 +27,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Async ingestion worker, ClamAV scanning and retry/lease recovery.
 - [x] PostgreSQL full-text and pgvector retrieval foundations.
 - [x] Retention and physical purge worker.
+- [x] Add worker retry/permanent-failure, object-store cleanup/encryption and retention-recovery unit tests.
 - [ ] Validate live S3/KMS, ClamAV, OCR quality and deletion lifecycle in a configured environment.
 
 **Exit:** Core pipeline code and integration paths exist; external infrastructure validation remains explicit.
@@ -41,9 +42,12 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Safe abstention and clarification paths.
 - [x] Bounded retry for transient retrieval failures only.
 - [x] Regression tests for retrieval, citations, injection, clarification and retries.
-- [ ] Validate end-to-end against PostgreSQL + configured embedding/model services and record the current run's benchmark output.
+- [x] Add explicit sparse/dense/hybrid retrieval modes, PostgreSQL integration coverage for each mode, and a configured benchmark runner with fail-closed embedding and reranker requirements.
+- [x] Run a real cross-encoder reranker smoke benchmark in the model-evaluation CI workflow.
 - [x] Build a frozen 125-case synthetic evaluation dataset and fictional corpus; add reproducible lexical-baseline Recall@k, MRR@k and nDCG@k benchmark runner to CI.
-- [ ] Add claim-level citation entailment checks, answer faithfulness evaluation and benchmark release gates.
+- [x] Add a local NLI claim-entailment evaluator, synthetic faithfulness golden set, benchmark runner and dedicated GitHub Actions evaluation job.
+- [x] Execute configured local PostgreSQL + pgvector dense/hybrid/reranker benchmark on 25 synthetic queries and publish metrics.
+- [ ] Run the full 125-query set and expand to domain-expert human-adjudicated examples; validate release thresholds on real target-domain documents. 
 
 **Exit:** Workflow regression tests pass; configured service integration and measured benchmark gates are published.
 
@@ -57,8 +61,10 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Run live Keycloak OIDC smoke test using provider-issued tokens and database-backed synthetic memberships.
 - [x] Verify customer resource allow/deny outcomes across users and tenants (200/403/404 as expected).
 - [x] Verify demo login is unavailable when OIDC is enabled.
+- [x] Verify browser OIDC state is sessionStorage-only and cleared on logout; automatic silent renewal is disabled and access-token expiry requires reauthentication.
+- [ ] Implement and validate refresh-token rotation/revocation if it remains a V1 requirement; it is not implemented in the current session-only design.
 - [x] Revoke an active membership while retaining the already-issued token and verify access is denied.
-- [x] Verify backend/API, PostgreSQL/RLS, frontend, full-stack and OIDC CI workflows pass on commit `f9e6030ffd9ab375da8df826cae466171a452480`.
+- [x] Verify backend/API, PostgreSQL/RLS, frontend, full-stack and OIDC CI workflows pass on the earlier identity integration revision; rerun evidence is tracked on the remediation branch Actions page.
 
 **Exit:** Provider-backed identity and authorization behavior is reproducible and audited. Local Keycloak + PostgreSQL integration is validated in CI. Hosted identity-provider provisioning/deprovisioning automation and production IdP operations remain deployment/integration work.
 
@@ -71,14 +77,15 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] PostgreSQL approval state and redacted audit trail protected by forced tenant RLS; memory mode only for local demo/test.
 - [x] Authenticated catalog, execution, approval queue, decision and tenant-admin audit endpoints.
 - [x] Unit, API and database RLS/idempotency tests added.
-- [x] Backend API, PostgreSQL/RLS, frontend build, full-stack Compose and Keycloak OIDC CI workflows pass on commit `b0fed4c07d55b54c8a1fbcffa49ffa677a2b459a`.
+- [x] Route the legacy POST /tickets endpoint through the same approval/idempotency/audit service as agent tools; use tenant-scoped persistent ticket listing.
+- [x] Backend API, PostgreSQL/RLS, frontend build, full-stack Compose and Keycloak OIDC CI workflows pass on the earlier agent-tools revision; ticket approval unification is covered by remediation-branch tests.
 - [ ] Configure and live-validate real external customer and ticketing providers; current demo ticket queue is synthetic.
 
 **Exit:** Agent actions are narrow, authorized, auditable and safe to retry. External provider behavior remains environment-dependent.
 
 ## Phase 7 — Evaluation, observability and governance
 - [x] Build and version 125 synthetic evaluation cases and a 10-document fictional corpus.
-- [x] Extend evaluation beyond retrieval with a versioned deterministic answer-grounding benchmark; retain citation, abstention, workflow, agent-tool and security regression tests. Semantic entailment and human-reviewed faithfulness remain pending.
+- [x] Extend evaluation beyond retrieval with a versioned deterministic answer-grounding benchmark and local NLI evaluator; retain citation, abstention, workflow, agent-tool and security regression tests. Human-reviewed faithfulness and configured model evaluation remain pending.
 - [x] Add request correlation IDs, structured redacted request logs, process-local HTTP latency/request metrics, RAG outcome counters, and configurable LLM token/cost metrics (cost rates default to zero until configured).
 - [x] Add optional OpenTelemetry spans for HTTP requests, RAG workflows and retrieval, exported through OTLP/HTTP when configured.
 - [x] Add tenant-admin operational dashboard cards for HTTP requests, average latency, LLM tokens and estimated cost.
@@ -94,7 +101,7 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] Add workflow state, claim-support status and abstention UX without fabricating numeric confidence scores.
 - [x] Capture genuine desktop/mobile screenshots and a browser walkthrough video as CI artifacts (run 48141618946).
 - [x] Implement semantic controls, accessible labels/status announcements and responsive layout breakpoints.
-- [ ] Complete manual keyboard, screen-reader and viewport validation.
+- [ ] Complete manual keyboard, screen-reader and viewport validation; automated DOM/browser smoke tests do not replace assistive-technology review.
 
 **Exit:** The demo exposes the implemented workflow clearly and reproducibly.
 
@@ -108,7 +115,9 @@ Build a credible showcase in verified increments. **Documented** means the desig
 - [x] 9.7 Add CI validation for hardened Compose and production frontend image build. Image publishing/signing is intentionally omitted; no registry or cloud deployment required.
 - [x] 9.8 Add backend health check, restart behavior and process/resource restrictions in the local Compose overlay. Host-level resource isolation and multi-host resilience remain outside local validation.
 - [x] 9.9 Keep optional OpenTelemetry/Prometheus metrics integration and document process-local metric and single-host limitations; durable storage and alert delivery remain open.
-- [ ] 9.10 Final acceptance remains pending successful current-head full-stack E2E, encrypted restore CI result, live browser PKCE acceptance, dependency/security scan review and manual accessibility/recovery validation.
+- [x] Add Python/frontend dependency audits and weekly Dependabot update monitoring; latest audited dependencies reported no known vulnerabilities.
+- [x] 9.10 Current remediation-head full-stack E2E, encrypted PostgreSQL restore smoke, live Keycloak browser PKCE flow and dependency audit pass in CI.
+- [ ] Complete container-image/static-analysis review and manual accessibility, workstation recovery and threat-model acceptance. See [manual acceptance checklist](manual-acceptance-checklist.md) and [security review](security-review.md).
 
 **Constraint:** No cloud account, paid hosting or public deployment is assumed. Local validation does not prove production-scale readiness. See [Phase 9 audit](phase-9-audit.md) and [local deployment guide](local-deployment.md).
 

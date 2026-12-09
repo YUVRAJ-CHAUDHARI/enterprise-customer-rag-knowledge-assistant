@@ -1,6 +1,6 @@
 # Showcase Demo Scenarios
 
-**Purpose:** Define repeatable, client-facing demonstrations for the planned MVP. These are test scripts and expected outcomes, not screenshots or claims of implemented behavior. All identities, companies, records, documents, and tickets are fictional.
+**Purpose:** Define repeatable, client-facing demonstrations for the synthetic full-stack MVP. Selected scenarios are exercised by API/browser CI; remaining manual evidence is called out explicitly. All identities, companies, records, documents, and tickets are fictional.
 
 ## Synthetic demo world
 
@@ -76,9 +76,9 @@ Do not use real customer names, emails, account IDs, API keys, or employer data 
 
 **Persona:** Northstar support agent  
 **Prompt:** “The SSO issue is still blocking all users. Please escalate this.”  
-**Seeded record:** Existing conversation and allowed mock ticket action.  
-**Expected behavior:** Confirm required fields, apply escalation policy, create one mock ticket with an idempotency key, record an audit event, and return the ticket reference. Repeating the same action must not create a duplicate.  
-**Evidence to capture:** Approval/validation, ticket reference, idempotency key hash or redacted key, audit event, duplicate-retry test.
+**Seeded record:** Existing conversation, support-agent membership and a different tenant-admin identity for the approval decision.  
+**Expected behavior:** Validate the customer-scoped payload, submit a pending approval request with an idempotency key, require approval by a different tenant administrator, create one persistent mock ticket only after approval, and record a redacted audit event. Repeating the same submission must return the original approval and must not create a duplicate ticket.  
+**Evidence to capture:** Pending approval request, independent tenant-admin decision, ticket reference, idempotency key hash or redacted key, audit event and duplicate-retry test.
 
 ## Screenshot and demo capture plan
 
@@ -102,5 +102,5 @@ Capture these only after the corresponding UI/workflow exists and the scenario h
 3. Show an authorized customer-context lookup.
 4. Attempt a cross-tenant request and show it being denied.
 5. Show an unsupported question being safely declined.
-6. Escalate a real test conversation to a mock support ticket.
+6. Submit a test conversation for tenant-admin approval, approve it as a different admin, and verify the resulting mock ticket.
 7. End with evaluation, security, latency, and cost evidence—only where measured.

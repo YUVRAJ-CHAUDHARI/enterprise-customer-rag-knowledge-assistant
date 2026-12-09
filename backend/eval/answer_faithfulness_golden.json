@@ -1,0 +1,98 @@
+[
+  {
+    "id": "faith-001",
+    "answer": "Administrators can enable SAML single sign-on from Workspace Settings Security SSO.",
+    "cited_evidence": [
+      "Configure SAML single sign-on in Workspace Settings Security SSO. Administrators need the identity provider entity ID issuer URL and assertion consumer service URL."
+    ],
+    "expected_all_claims_supported": true
+  },
+  {
+    "id": "faith-002",
+    "answer": "Administrators need the assertion consumer service URL.",
+    "cited_evidence": [
+      "Administrators need the identity provider entity ID issuer URL assertion consumer service ACS URL metadata XML and valid signing certificate."
+    ],
+    "expected_all_claims_supported": true
+  },
+  {
+    "id": "faith-003",
+    "answer": "The service supports biometric login today.",
+    "cited_evidence": [
+      "Administrators can configure SAML SSO. The product roadmap does not announce biometric login."
+    ],
+    "expected_all_claims_supported": false
+  },
+  {
+    "id": "faith-004",
+    "answer": "Failed payments can be retried after updating the payment method.",
+    "cited_evidence": [
+      "Failed payments can be retried after updating the payment method."
+    ],
+    "expected_all_claims_supported": true
+  },
+  {
+    "id": "faith-005",
+    "answer": "A refund is automatically issued for every failed payment.",
+    "cited_evidence": [
+      "Refund requests require billing administrator review. Failed payments can be retried after updating the payment method."
+    ],
+    "expected_all_claims_supported": false
+  },
+  {
+    "id": "faith-006",
+    "answer": "Users can revoke sessions from Security settings.",
+    "cited_evidence": [
+      "Sessions can be revoked from Security settings."
+    ],
+    "expected_all_claims_supported": true
+  },
+  {
+    "id": "faith-007",
+    "answer": "Sessions cannot be revoked by an administrator.",
+    "cited_evidence": [
+      "Sessions can be revoked from Security settings by an administrator."
+    ],
+    "expected_all_claims_supported": false
+  },
+  {
+    "id": "faith-008",
+    "answer": "Large exports run asynchronously and appear in export history when complete.",
+    "cited_evidence": [
+      "Large exports run asynchronously and appear in the export history when complete."
+    ],
+    "expected_all_claims_supported": true
+  },
+  {
+    "id": "faith-009",
+    "answer": "Export download links expire after seven days.",
+    "cited_evidence": [
+      "Download links expire after 24 hours."
+    ],
+    "expected_all_claims_supported": false
+  },
+  {
+    "id": "faith-010",
+    "answer": "Capture the request ID, timestamp, and error code before escalating.",
+    "cited_evidence": [
+      "Capture the request ID, timestamp, and error code before escalating."
+    ],
+    "expected_all_claims_supported": true
+  },
+  {
+    "id": "faith-011",
+    "answer": "The product launches next Tuesday.",
+    "cited_evidence": [
+      "The product launch date has not been announced."
+    ],
+    "expected_all_claims_supported": false
+  },
+  {
+    "id": "faith-012",
+    "answer": "Users can reset passwords using their verified email address. The application automatically deletes all user accounts after 30 days.",
+    "cited_evidence": [
+      "Users can reset passwords from the sign-in page using their verified email address."
+    ],
+    "expected_all_claims_supported": false
+  }
+]

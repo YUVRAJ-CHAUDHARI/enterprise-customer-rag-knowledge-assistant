@@ -1,4 +1,3 @@
-from uuid import uuid4
 import os
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
@@ -21,8 +20,6 @@ app = FastAPI(title="Customer Support Knowledge Assistant API", version="0.3.0",
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
                    allow_credentials=False, allow_methods=["GET", "POST", "DELETE"],
                    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"])
-tickets: dict[str, dict] = {}
-idempotency: dict[str, str] = {}
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 @app.middleware("http")
@@ -71,6 +68,7 @@ class KnowledgeSearchRequest(BaseModel):
 
 
 class TicketRequest(BaseModel):
+    customer_id: str = Field(min_length=3, max_length=160)
     subject: str = Field(min_length=4, max_length=160)
     description: str = Field(min_length=8, max_length=3000)
 
@@ -234,36 +232,40 @@ def customer_context(customer_id: str, principal: dict = Depends(current_princip
     return {"customer_id": customer_id, **customer}
 
 
-@app.post("/tickets", status_code=201)
+@app.post("/tickets", status_code=202)
 def create_ticket(payload: TicketRequest, principal: dict = Depends(current_principal),
                   idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")):
-    if principal["role"] not in {"support_agent", "tenant_admin"}:
-        raise HTTPException(status_code=403, detail="Only support staff can create escalation tickets")
+    """Compatibility endpoint; all ticket writes enter the governed approval workflow."""
+    from fastapi.responses import JSONResponse
+
     if not idempotency_key or len(idempotency_key) < 12:
         raise HTTPException(status_code=400, detail="A valid Idempotency-Key header is required")
-    scoped_key = principal["tenant_id"] + ":" + idempotency_key
-    if scoped_key in idempotency:
-        return {"ticket": tickets[idempotency[scoped_key]], "duplicate": True}
-    ticket_id = "TCK-" + uuid4().hex[:8].upper()
-    ticket = {"id": ticket_id, "tenant_id": principal["tenant_id"],
-              "subject": payload.subject, "description": payload.description, "status": "open"}
-    tickets[ticket_id] = ticket
-    idempotency[scoped_key] = ticket_id
-    return {"ticket": ticket, "duplicate": False}
-
-
+    request = ToolRequest(
+        tool_name="ticket.create",
+        arguments=payload.model_dump(),
+        idempotency_key=idempotency_key,
+    )
+    try:
+        result = tool_service.execute(principal, request)
+        return JSONResponse(status_code=202, content=result)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="Ticket request could not be submitted") from exc
 
 
 @app.get("/tickets")
 def list_tickets(principal: dict = Depends(current_principal)):
     if principal.get("role") not in {"support_agent", "tenant_admin"}:
         raise HTTPException(status_code=403, detail="Ticket queue is restricted to support staff")
-    scoped = [
-        {key: value for key, value in ticket.items() if key != "tenant_id"}
-        for ticket in tickets.values()
-        if ticket.get("tenant_id") == principal["tenant_id"]
-    ]
-    return {"tickets": scoped}
+    try:
+        return {"tickets": tool_service.ticketing.list(principal)}
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail="Ticket queue is temporarily unavailable") from exc
 
 @app.get("/agent/tools")
 def list_agent_tools(principal: dict = Depends(current_principal)):

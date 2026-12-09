@@ -280,3 +280,17 @@ def test_oidc_rejects_missing_database_engine(monkeypatch, oidc_environment):
     with pytest.raises(HTTPException) as error:
         security.current_principal("Bearer " + oidc_environment())
     assert error.value.status_code == 503
+
+
+
+def test_demo_access_token_expiry_requires_reauthentication(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "test")
+    for key in (*security.OIDC_REQUIRED_ENV, *security.OIDC_OPTIONAL_ENV):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(security.settings, "access_token_minutes", -1)
+    token = security.issue_token({
+        "sub": "user-1", "tenant_id": "tenant-1", "role": "support_agent"
+    })
+    with pytest.raises(HTTPException) as error:
+        security.verify_token(token)
+    assert error.value.status_code == 401

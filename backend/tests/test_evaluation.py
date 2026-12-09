@@ -69,3 +69,21 @@ def test_claim_support_threshold_must_be_valid():
     import pytest
     with pytest.raises(ValueError):
         evaluate_claim_support("Claim.", ["Claim."], min_token_coverage=1.1)
+
+
+
+def test_retrieval_metrics_deduplicate_multiple_chunks_from_same_document(tmp_path):
+    dataset = [{"query": "sso", "expected_document_ids": ["doc-a", "doc-b"]}]
+    path = tmp_path / "golden-duplicates.json"
+    path.write_text(json.dumps(dataset), encoding="utf-8")
+    hits = [
+        {"document_id": "doc-a", "chunk_id": "chunk-1"},
+        {"document_id": "doc-a", "chunk_id": "chunk-2"},
+        {"document_id": "doc-b", "chunk_id": "chunk-3"},
+    ]
+    metrics = evaluate_retrieval(str(path), lambda _query, _k: hits, k=3)
+    assert metrics["recall_at_k"] == 1.0
+    assert metrics["mrr_at_k"] == 1.0
+    assert metrics["ndcg_at_k"] == 1.0
+    assert all(0.0 <= metrics[key] <= 1.0
+               for key in ("recall_at_k", "mrr_at_k", "ndcg_at_k"))

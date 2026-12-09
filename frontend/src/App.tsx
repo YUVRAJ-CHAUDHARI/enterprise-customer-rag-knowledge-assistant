@@ -147,8 +147,8 @@ export default function App(){
     event.preventDefault();setBusy(true);setError("");setNotice("");
     const key="ui-escalation-"+(typeof crypto!=="undefined"&&"randomUUID"in crypto?crypto.randomUUID():String(Date.now()));
     try{
-      const result=await callApi("/tickets",token,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({subject:ticketSubject,description:ticketDescription})});
-      await loadWorkspace(token,profile?.role||"");setNotice("Escalation created: "+result.ticket.id);
+      const result=await callApi("/tickets",token,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({customer_id:customerId,subject:ticketSubject,description:ticketDescription})});
+      await loadWorkspace(token,profile?.role||"");setNotice("Escalation submitted for tenant-admin approval: "+result.approval.id);
     }catch(err){setError(err instanceof Error?err.message:"Escalation failed.");}
     finally{setBusy(false);}
   }
@@ -236,7 +236,7 @@ export default function App(){
         {customer?<div className="customer-card-v2"><div className="customer-avatar-v2"><UserRound/></div><div><h3>{String(customer.name||"Authorized customer")}</h3><p>Customer reference: {String(customer.customer_id||customerId)}</p><dl>{Object.entries(customer).filter(([key])=>!["tenant_id"].includes(key)).map(([key,value])=><div key={key}><dt>{key.replace(/_/g," ")}</dt><dd>{String(value??"—")}</dd></div>)}</dl></div></div>:<p className="empty-v2">Load a customer record to inspect only the fields returned by the authorized API.</p>}
       </section>}
 
-      {page==="escalations"&&<section className="surface-v2"><div className="surface-heading-v2"><div><h2>Human escalation queue</h2><p>Creates a synthetic demo ticket with an idempotency key.</p></div><LifeBuoy/></div>
+      {page==="escalations"&&<section className="surface-v2"><div className="surface-heading-v2"><div><h2>Human escalation queue</h2><p>Submits an escalation for tenant-admin approval. A ticket is created only after approval.</p></div><LifeBuoy/></div>
         <form className="ticket-form-v2" onSubmit={createTicket}><label>Subject<input value={ticketSubject} onChange={e=>setTicketSubject(e.target.value)} minLength={4} maxLength={160} required/></label><label>Description<textarea value={ticketDescription} onChange={e=>setTicketDescription(e.target.value)} minLength={8} maxLength={3000} rows={3} required/></label><button disabled={busy}><Plus size={15}/> Create escalation</button></form>
         <div className="table-wrap-v2"><table><thead><tr><th>Ticket</th><th>Subject</th><th>Status</th></tr></thead><tbody>{tickets.map(ticket=><tr key={ticket.id}><td><b>{ticket.id}</b></td><td>{ticket.subject}</td><td><span className="status-pill-v2">{ticket.status}</span></td></tr>)}</tbody></table>{tickets.length===0&&<p className="empty-v2">No escalation tickets are available in this tenant.</p>}</div>
       </section>}

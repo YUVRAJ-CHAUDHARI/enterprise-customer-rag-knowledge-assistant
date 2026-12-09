@@ -13,7 +13,7 @@
 **Status:** In Development — PostgreSQL-backed knowledge pipeline and synthetic full-stack demo; external infrastructure and production validation remain open  
 **Project format:** Independent portfolio project · Synthetic data only
 
-[Architecture](docs/architecture.md) · [Showcase overview](docs/showcase-overview.md) · [Demo scenarios](docs/demo-scenarios.md) · [Requirements](docs/requirements.md) · [Database design](docs/database-design.md) · [Threat model](docs/threat-model.md) · [Evaluation plan](docs/evaluation-plan.md) · [Benchmark results](docs/benchmark-results.md) · [Observability setup](docs/observability-deployment.md) · [Local deployment](docs/local-deployment.md) · [Operations runbook](docs/operations-runbook.md) · [Phase 9 acceptance](docs/phase-9-acceptance.md) · [Roadmap](docs/roadmap.md)
+[Architecture](docs/architecture.md) · [Showcase overview](docs/showcase-overview.md) · [Demo scenarios](docs/demo-scenarios.md) · [Requirements](docs/requirements.md) · [Database design](docs/database-design.md) · [Threat model](docs/threat-model.md) · [Evaluation plan](docs/evaluation-plan.md) · [Benchmark results](docs/benchmark-results.md) · [Observability setup](docs/observability-deployment.md) · [Local deployment](docs/local-deployment.md) · [Operations runbook](docs/operations-runbook.md) · [Phase 9 acceptance](docs/phase-9-acceptance.md) · [Manual acceptance checklist](docs/manual-acceptance-checklist.md) · [Security review](docs/security-review.md) · [Roadmap](docs/roadmap.md)
 
 ---
 
@@ -29,7 +29,7 @@ A support agent or customer asks a question through a web console. The applicati
 
 ![System architecture](docs/assets/system-architecture.svg)
 
-*Logical target architecture. Application modules shown here are planned until marked implemented in the status table.*
+*Logical architecture; use the repository status table and current CI runs to distinguish implemented code, automated validation, and external-service acceptance.*
 
 See [Architecture](docs/architecture.md) for the request lifecycle, trust boundaries, and component responsibilities.
 
@@ -52,12 +52,12 @@ See [Architecture](docs/architecture.md) for the request lifecycle, trust bounda
 - **FastAPI + Python:** typed APIs and integration services.
 - **LangGraph:** bounded workflow orchestration; not an unrestricted autonomous agent.
 - **PostgreSQL + pgvector:** relational system of record, dense embeddings, and PostgreSQL full-text search.
-- **React + TypeScript:** planned support-facing web experience.
+- **React + TypeScript:** implemented support-facing synthetic demo console; manual accessibility and production UX acceptance remain open.
 - **Provider adapters:** isolate model, customer-system, and ticketing integrations.
-- **Langfuse + structured telemetry:** planned tracing and LLM observability.
+- **Structured telemetry + optional OpenTelemetry:** implemented request correlation, process-local metrics and optional tracing; durable multi-instance metrics and alert delivery remain open.
 - **Docker Compose:** reproducible local development environment.
 
-These are planned application-level choices unless explicitly marked as implemented below.
+The status table below distinguishes implemented, CI-validated, and externally unvalidated capabilities.
 
 ## Repository status — honest implementation tracking
 
@@ -82,9 +82,9 @@ These are planned application-level choices unless explicitly marked as implemen
 | OIDC JWT validation and DB membership resolution | Implemented behind provider configuration; real IdP integration pending |
 | Retention and physical purge worker | Implemented; object-version lifecycle and legal-hold policy remain infrastructure responsibilities |
 | React UI and synthetic demo | Implemented in the feature branch; not production-ready |
-| Latest CI on feature branch | Backend, database/RLS and frontend passed; full-stack Compose smoke test still running |
-| Retrieval metric unit tests | Added; latest CI pending |
-| Measured retrieval/answer evaluation results | Not published; current golden fixture is a small smoke set |
+| Latest verified remediation CI | Backend 128 tests passed; PostgreSQL/RLS integration passed (including sparse/dense/hybrid query modes and persistent ticket isolation); frontend build, Chromium browser smoke, OIDC and local-operations workflows passed; dependency audit reported no known Python vulnerabilities and 0 frontend vulnerabilities; NLI gate passed 12/12; the real cross-encoder reranker ranked the SSO document first; and the local PostgreSQL benchmark reached 1.00 dense/hybrid Recall@5 and 1.00 reranked MRR@5 on 25 synthetic queries. See [GitHub Actions](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions) for current-head evidence |
+| Retrieval and semantic-evaluation tests | 128 backend tests passed; NLI model benchmark passed 12/12 synthetic cases and cross-encoder reranker smoke passed |
+| Measured retrieval/answer evaluation results | Synthetic configured retrieval and NLI smoke results are published; full 125-query configured benchmark and human-adjudicated domain evaluation remain pending |
 
 **Important:** A schema and design documents do not make this a completed or production-ready application. Features will be marked implemented only after code and relevant tests exist. Metrics are targets until measured.
 
@@ -112,7 +112,7 @@ The schema initialization script runs only when the PostgreSQL data volume is fi
 
 ## Showcase scenarios
 
-The repeatable, synthetic demo scripts are documented in [Demo scenarios](docs/demo-scenarios.md): cited product answers, troubleshooting, authorized customer context, cross-customer and cross-tenant denial, prompt-injection resistance, abstention, and idempotent human escalation. These are planned test scenarios, not claims that the workflows are already implemented.
+The repeatable, synthetic demo scripts are documented in [Demo scenarios](docs/demo-scenarios.md): cited product answers, troubleshooting, authorized customer context, cross-customer and cross-tenant denial, prompt-injection resistance, abstention, and idempotent human escalation. The demo implements these synthetic scenarios and has API/browser regression coverage; real customer/ticketing providers remain optional external integrations.
 
 ## Delivery roadmap
 
@@ -129,7 +129,7 @@ Full milestones and exit criteria: [Roadmap](docs/roadmap.md).
 
 ## Screenshots and evidence
 
-No application screenshots are published yet. The UI exists, but genuine screenshots should be captured from a verified end-to-end run. The [demo guide](docs/demo-scenarios.md) defines the six screenshots to capture after each flow is runnable. We will publish only genuine runs with synthetic data and measured results.
+Genuine desktop/mobile application screenshots are captured as CI artifacts from verified synthetic end-to-end runs; they are not committed as fabricated static evidence. See the [demo guide](docs/demo-scenarios.md) and latest full-stack workflow artifacts.
 
 ## Success criteria
 
@@ -149,7 +149,7 @@ The `feat/complete-mvp-foundation` branch contains the synthetic demo and a Post
 - API tests covering citation responses, abstention, customer ownership, cross-tenant denial and idempotent ticket creation.
 - Backend test workflow and local Docker Compose application services.
 
-**Demo limitations:** S3, KMS, embeddings, ClamAV, OIDC and reranking require explicit configuration and real infrastructure validation. The support UI, customer context and ticket actions remain synthetic/demo integrations; answer synthesis is deterministic and no LangGraph agent or hosted LLM is claimed. Retrieval evaluation scores have not yet been measured. This is a portfolio implementation, not a production-ready service. See [Implementation Status](docs/implementation-status.md) and [API Contract](docs/api-contract.md).
+**Demo limitations:** S3/KMS, ClamAV, embeddings, reranking and OIDC require explicit configuration for external-service validation. The support UI, customer data and ticketing provider are synthetic/demo integrations. The LangGraph RAG workflow and deterministic fallback are implemented; configured local PostgreSQL dense/hybrid/reranker and NLI smoke measurements are published for synthetic fixtures. Full 125-query configured evaluation, human-adjudicated domain evaluation and hosted-provider validation remain pending. This is a portfolio implementation, not a production-ready service. See [Implementation Status](docs/implementation-status.md), [Evaluation Plan](docs/evaluation-plan.md) and [API Contract](docs/api-contract.md).
 
 ### Run the application locally
 

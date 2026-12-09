@@ -80,3 +80,48 @@ backend/eval/answer_grounding_golden.json and backend/eval/run_quality_benchmark
 ## Distributed tracing
 
 Optional OpenTelemetry spans cover inbound HTTP requests, RAG workflows and retrieval. Enable the backend observability extra and set OTEL_EXPORTER_OTLP_TRACES_ENDPOINT to a collector OTLP/HTTP traces endpoint. The service name defaults to enterprise-customer-rag-assistant and can be overridden with OTEL_SERVICE_NAME. Span attributes intentionally omit tenant IDs, user IDs, raw questions, prompts, customer records and document content. Without an endpoint, tracing remains a no-op. The built-in metrics registry remains process-local; deploy a Prometheus-compatible collector and durable backend before multi-replica production use.
+
+
+## Configured PostgreSQL dense/hybrid and reranker benchmark
+
+The CI benchmark remains a lexical-only fixture baseline. It is not a measurement of configured dense-vector or PostgreSQL hybrid retrieval.
+
+backend/eval/run_configured_retrieval_benchmark.py seeds the 10-document synthetic corpus into a dedicated evaluation tenant, then measures sparse, dense and hybrid retrieval both before and after cross-encoder reranking.
+
+Install optional dependencies and configure a migrated PostgreSQL + pgvector database and a dedicated synthetic tenant. The default local mode uses a free Sentence Transformers model and a local cross-encoder; no hosted embedding API key is required:
+
+```bash
+cd backend
+pip install -e ".[dev,eval,rerank]"
+export DATABASE_URL="postgresql+psycopg://app_runtime:...@localhost:5432/customer_rag"
+export EVAL_TENANT_ID="<dedicated-synthetic-tenant-uuid>"
+export EMBEDDING_PROVIDER="local"
+export LOCAL_EMBEDDING_MODEL="sentence-transformers/all-mpnet-base-v2"
+export RERANKER_MODEL="cross-encoder/ms-marco-MiniLM-L-6-v2"
+export EVAL_MAX_CASES=25
+python eval/run_configured_retrieval_benchmark.py
+```
+
+The local model emits 768-dimensional embeddings which are zero-padded to the repository's 1536-dimensional pgvector schema; cosine similarity is unchanged. Do not mix embedding providers/models in the same index—re-embed documents when changing models. Set EVAL_MAX_CASES=0 to run the full 125-case dataset. To use a hosted OpenAI-compatible provider instead, set EMBEDDING_PROVIDER=openai and OPENAI_API_KEY.
+
+The runner fails rather than silently accepting sparse fallback when dense embeddings or the reranker are unavailable. It soft-deletes benchmark documents from the dedicated tenant after execution. Do not point it at a tenant containing user documents.
+
+## Semantic claim-faithfulness benchmark
+
+backend/app/knowledge/semantic_evaluation.py provides a local NLI cross-encoder evaluator. backend/eval/run_semantic_faithfulness.py compares predictions against the synthetic adjudication set in backend/eval/answer_faithfulness_golden.json.
+
+```bash
+cd backend
+pip install -e ".[dev,eval]"
+python eval/run_semantic_faithfulness.py
+```
+
+The default model is cross-encoder/nli-deberta-v3-base; override it with NLI_MODEL. Thresholds can be tuned with NLI_MIN_ACCURACY and NLI_MAX_FALSE_ACCEPTANCE_RATE. This benchmark is a model-assisted screening gate, not a replacement for domain-expert human adjudication.
+
+
+The remediation branch also adds .github/workflows/semantic-evaluation.yml to install the optional local NLI model and execute the semantic faithfulness benchmark in GitHub Actions. Check the workflow run before quoting its metrics; this job does not require a hosted LLM API key.
+
+
+### Cross-encoder reranker smoke
+
+backend/eval/run_reranker_smoke.py runs a real CrossEncoderReranker against a small synthetic SSO/billing/export ranking example. It is executed by the same semantic-evaluation CI workflow with RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2. This validates model loading and a basic ranking behavior; reranker lift across the full retrieval corpus still requires the configured PostgreSQL benchmark.

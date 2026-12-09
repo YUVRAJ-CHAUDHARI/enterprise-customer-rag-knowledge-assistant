@@ -14,11 +14,13 @@ def evaluate_retrieval(dataset_path: str, search_fn, k: int = 5) -> dict:
     for case in cases:
         expected = set(case["expected_document_ids"])
         hits = search_fn(case["query"], k)
-        ranked = [
+        # Retrieval returns chunks, but relevance labels are document-level.
+        # Count only the first occurrence of each document in its ranked order.
+        ranked = list(dict.fromkeys(
             str(hit.get("document_id") or hit.get("id"))
             for hit in hits
             if hit.get("document_id") is not None or hit.get("id") is not None
-        ]
+        ))
         relevant = [1 if doc_id in expected else 0 for doc_id in ranked]
         recalls.append(len(set(ranked) & expected) / max(len(expected), 1))
         first = next((i for i, value in enumerate(relevant, 1) if value), None)
