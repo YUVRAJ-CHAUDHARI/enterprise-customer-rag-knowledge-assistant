@@ -82,8 +82,8 @@ The status table below distinguishes implemented, CI-validated, and externally u
 | OIDC JWT validation and DB membership resolution | Implemented behind provider configuration; real IdP integration pending |
 | Retention and physical purge worker | Implemented; object-version lifecycle and legal-hold policy remain infrastructure responsibilities |
 | React UI and synthetic demo | Implemented in the feature branch; not production-ready |
-| Latest verified remediation CI | Backend 123 tests passed; PostgreSQL/RLS, frontend build, Chromium browser smoke, OIDC and local-operations workflows passed; dependency audit reported no known Python vulnerabilities and 0 frontend vulnerabilities; synthetic NLI faithfulness gate passed 12/12 with 0 false acceptances. See [GitHub Actions](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions) for current-head evidence |
-| Retrieval and semantic-evaluation tests | 123 backend tests passed; standalone NLI model benchmark passed 12/12 synthetic cases |
+| Latest verified remediation CI | Backend 128 tests passed; PostgreSQL/RLS integration passed (including sparse/dense/hybrid query modes and persistent ticket isolation); frontend build, Chromium browser smoke, OIDC and local-operations workflows passed; dependency audit reported no known Python vulnerabilities and 0 frontend vulnerabilities; NLI gate passed 12/12 and the real cross-encoder reranker ranked the SSO document first. See [GitHub Actions](https://github.com/YUVRAJ-CHAUDHARI/enterprise-customer-rag-knowledge-assistant/actions) for current-head evidence |
+| Retrieval and semantic-evaluation tests | 128 backend tests passed; NLI model benchmark passed 12/12 synthetic cases and cross-encoder reranker smoke passed |
 | Measured retrieval/answer evaluation results | Not published; current golden fixture is a small smoke set |
 
 **Important:** A schema and design documents do not make this a completed or production-ready application. Features will be marked implemented only after code and relevant tests exist. Metrics are targets until measured.
