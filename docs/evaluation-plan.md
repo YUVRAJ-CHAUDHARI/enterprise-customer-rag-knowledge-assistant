@@ -88,19 +88,23 @@ The CI benchmark remains a lexical-only fixture baseline. It is not a measuremen
 
 backend/eval/run_configured_retrieval_benchmark.py seeds the 10-document synthetic corpus into a dedicated evaluation tenant, then measures sparse, dense and hybrid retrieval both before and after cross-encoder reranking.
 
-Install optional dependencies and configure a migrated PostgreSQL + pgvector database, a dedicated synthetic tenant, an OpenAI-compatible embedding key and a reranker model:
+Install optional dependencies and configure a migrated PostgreSQL + pgvector database and a dedicated synthetic tenant. The default local mode uses a free Sentence Transformers model and a local cross-encoder; no hosted embedding API key is required:
 
 ```bash
 cd backend
 pip install -e ".[dev,eval,rerank]"
 export DATABASE_URL="postgresql+psycopg://app_runtime:...@localhost:5432/customer_rag"
 export EVAL_TENANT_ID="<dedicated-synthetic-tenant-uuid>"
-export OPENAI_API_KEY="<embedding-provider-key>"
+export EMBEDDING_PROVIDER="local"
+export LOCAL_EMBEDDING_MODEL="sentence-transformers/all-mpnet-base-v2"
 export RERANKER_MODEL="cross-encoder/ms-marco-MiniLM-L-6-v2"
+export EVAL_MAX_CASES=25
 python eval/run_configured_retrieval_benchmark.py
 ```
 
-The runner fails rather than silently accepting sparse fallback when dense embeddings or the reranker are unavailable. It removes the benchmark documents from the dedicated tenant after execution. Do not point it at a tenant containing user documents.
+The local model emits 768-dimensional embeddings which are zero-padded to the repository's 1536-dimensional pgvector schema; cosine similarity is unchanged. Do not mix embedding providers/models in the same index—re-embed documents when changing models. Set EVAL_MAX_CASES=0 to run the full 125-case dataset. To use a hosted OpenAI-compatible provider instead, set EMBEDDING_PROVIDER=openai and OPENAI_API_KEY.
+
+The runner fails rather than silently accepting sparse fallback when dense embeddings or the reranker are unavailable. It soft-deletes benchmark documents from the dedicated tenant after execution. Do not point it at a tenant containing user documents.
 
 ## Semantic claim-faithfulness benchmark
 
