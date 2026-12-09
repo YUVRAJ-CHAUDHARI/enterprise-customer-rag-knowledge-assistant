@@ -1,22 +1,173 @@
 services:
   db:
     image: pgvector/pgvector:pg16
-    container_name: customer-rag-postgres
-    restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-customer_rag}
-      POSTGRES_USER: ${POSTGRES_USER:-rag_app}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: support_assistant
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only-change-me}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rag_app} -d ${POSTGRES_DB:-customer_rag}"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d support_assistant"]
       interval: 5s
       timeout: 5s
-      retries: 15
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    image: python:3.12-slim
+    working_dir: /workspace
+    volumes:
+      - ./database:/workspace/database:ro
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-local-dev-only-change-me}@db:5432/support_assistant
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-local-runtime-only-change-me}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:-local-worker-only-change-me}
+    command: >
+      sh -c "pip install --no-cache-dir 'psycopg[binary]>=3.2,<4'
+      && python database/migrate.py
+      && python database/provision_roles.py"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: ./backend
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-before-use}
+      DATABASE_URL: postgresql+psycopg://app_runtime:${APP_DB_PASSWORD:-local-runtime-only-change-me}@db:5432/support_assistant
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-}
+      OIDC_JWKS_URI: ${OIDC_JWKS_URI:-}
+      OIDC_PROVIDER_ID: ${OIDC_PROVIDER_ID:-}
+      OIDC_TENANT_CLAIM: ${OIDC_TENANT_CLAIM:-tenant_slug}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      S3_KMS_KEY_ID: ${S3_KMS_KEY_ID:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      RERANKER_MODEL: ${RERANKER_MODEL:-}
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-enterprise-customer-rag-assistant}
+      LLM_INPUT_COST_PER_1K_USD: ${LLM_INPUT_COST_PER_1K_USD:-0}
+      LLM_OUTPUT_COST_PER_1K_USD: ${LLM_OUTPUT_COST_PER_1K_USD:-0}
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  clamav:
+    image: clamav/clamav:stable
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdscan --ping=1 --quiet"]
+      interval: 20s
+      timeout: 10s
+      retries: 30
+      start_period: 120s
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    healthcheck:
+      # These are long-running queue consumers, not HTTP servers. Override the
+      # backend image's inherited /health probe with process + database liveness.
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0); from sqlalchemy import create_engine, text; e=create_engine(os.environ['WORKER_DATABASE_URL'], pool_pre_ping=True); c=e.connect(); c.execute(text('SELECT 1')); c.close(); e.dispose()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+    command: ["python", "-m", "app.knowledge.worker"]
+    environment:
+      WORKER_DATABASE_URL: postgresql+psycopg://app_worker:${WORKER_DB_PASSWORD:-local-worker-only-change-me}@db:5432/support_assistant
+      DATABASE_URL: postgresql+psycopg://app_worker:${WORKER_DB_PASSWORD:-local-worker-only-change-me}@db:5432/support_assistant
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      S3_KMS_KEY_ID: ${S3_KMS_KEY_ID:-}
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
+      MALWARE_SCAN_REQUIRED: "true"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      WORKER_POLL_SECONDS: "3"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_healthy
+    restart: unless-stopped
+
+  retention:
+    build: ./backend
+    healthcheck:
+      # These are long-running queue consumers, not HTTP servers. Override the
+      # backend image's inherited /health probe with process + database liveness.
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0); from sqlalchemy import create_engine, text; e=create_engine(os.environ['WORKER_DATABASE_URL'], pool_pre_ping=True); c=e.connect(); c.execute(text('SELECT 1')); c.close(); e.dispose()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+    command: ["python", "-m", "app.knowledge.retention"]
+    environment:
+      WORKER_DATABASE_URL: postgresql+psycopg://app_worker:${WORKER_DB_PASSWORD:-local-worker-only-change-me}@db:5432/support_assistant
+      DATABASE_URL: postgresql+psycopg://app_worker:${WORKER_DB_PASSWORD:-local-worker-only-change-me}@db:5432/support_assistant
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      S3_KMS_KEY_ID: ${S3_KMS_KEY_ID:-}
+      RETENTION_POLL_SECONDS: "3600"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+        VITE_OIDC_AUTHORITY: ${VITE_OIDC_AUTHORITY:-}
+        VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:-}
+        VITE_OIDC_REDIRECT_URI: ${VITE_OIDC_REDIRECT_URI:-}
+        VITE_OIDC_POST_LOGOUT_REDIRECT_URI: ${VITE_OIDC_POST_LOGOUT_REDIRECT_URI:-}
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    profiles: ["identity"]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local-keycloak-admin-change-me}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./identity/keycloak/realm-customer-rag.json:/opt/keycloak/data/import/realm-customer-rag.json:ro
+    restart: unless-stopped
 
 volumes:
   postgres_data:
+  clamav_db:

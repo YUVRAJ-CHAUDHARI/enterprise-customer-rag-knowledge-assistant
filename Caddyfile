@@ -1,0 +1,25 @@
+localhost:8443 {
+    tls internal
+    encode zstd gzip
+
+    # Keep the internal metrics endpoint inaccessible through public ingress.
+    handle /api/metrics {
+        respond 404
+    }
+
+    handle_path /api/* {
+        reverse_proxy api:8000
+    }
+
+    handle {
+        reverse_proxy web:8080
+    }
+
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        X-Frame-Options DENY
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    }
+}

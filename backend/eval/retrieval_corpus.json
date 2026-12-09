@@ -1,0 +1,52 @@
+[
+  {
+    "id": "eval-sso",
+    "title": "Single sign-on administration",
+    "content": "Configure SAML single sign-on in Workspace Settings Security SSO. Administrators need the identity provider entity ID issuer URL assertion consumer service ACS URL metadata XML and valid signing certificate. Map email and name ID attributes. Rotate expired signing certificates update identity provider metadata and verify clock synchronization. Test with a pilot user before enforcing SSO. Troubleshoot invalid audience ACS mismatch signature validation and clock skew."
+  },
+  {
+    "id": "eval-billing",
+    "title": "Billing invoices and payments",
+    "content": "View invoices and payment history in Admin Billing Invoices. Update billing contact and tax details before invoice generation. Supported payment methods are card and bank transfer where enabled. Failed payments can be retried after updating the payment method. Proration applies when changing eligible plans mid-cycle. Download PDF invoices and review tax breakdown. Refund requests require billing administrator review."
+  },
+  {
+    "id": "eval-account",
+    "title": "Account access and profile management",
+    "content": "Users can reset passwords from the sign-in page using their verified email address. Administrators can invite users, deactivate accounts, change roles, and reset multi-factor authentication. Profile settings include display name, locale, time zone, and notification preferences. Account recovery requires verified email and approved identity checks. Sessions can be revoked from Security settings."
+  },
+  {
+    "id": "eval-troubleshooting",
+    "title": "Troubleshooting application performance",
+    "content": "For slow page loads check service status, browser version, network latency, and recent incidents. Clear cached application data, disable conflicting extensions, and retry in a supported browser. Export failures may be caused by large date ranges, expired sessions, or insufficient permissions. Capture the request ID, timestamp, and error code before escalating."
+  },
+  {
+    "id": "eval-export",
+    "title": "Data export and reporting",
+    "content": "Create CSV or XLSX exports from Reports Export. Choose a date range, timezone, filters, and columns. Large exports run asynchronously and appear in the export history when complete. Download links expire after 24 hours. Only users with report export permission can export customer data. Avoid including sensitive fields unless required."
+  },
+  {
+    "id": "eval-api",
+    "title": "API authentication and rate limits",
+    "content": "The REST API uses bearer access tokens created in Developer Settings API keys. Store secrets securely and never expose them in browser code or logs. Requests must include Authorization Bearer and JSON content type. Rate limits return HTTP 429 with Retry-After. Use exponential backoff with jitter, pagination cursors, idempotency keys for supported writes, and rotate compromised keys."
+  },
+  {
+    "id": "eval-security",
+    "title": "Security and data protection",
+    "content": "Use role-based access control and least privilege. Enable multi-factor authentication for administrators. Audit logs record sign-in, role changes, API key creation, exports, and administrative actions. Never share passwords, private keys, access tokens, or customer data in support tickets. Report suspected compromise immediately and rotate affected credentials."
+  },
+  {
+    "id": "eval-tickets",
+    "title": "Support tickets and escalation",
+    "content": "Create a support ticket from Help Contact Support. Include a concise summary, affected workspace, severity, timestamp, request ID, and reproducible steps. Do not attach passwords, payment card data, private keys, or access tokens. Critical production outages should be marked urgent and include business impact. Support agents can link related incidents and request diagnostic logs."
+  },
+  {
+    "id": "eval-integrations",
+    "title": "Third-party integrations and webhooks",
+    "content": "Configure integrations in Workspace Settings Integrations. OAuth integrations require administrator consent and requested scopes. Webhook endpoints must use HTTPS and verify signatures using the configured signing secret. Retry transient delivery failures with exponential backoff. Inspect delivery history, response codes, and event identifiers. Rotate webhook secrets after suspected exposure."
+  },
+  {
+    "id": "eval-subscription",
+    "title": "Plans subscriptions and renewals",
+    "content": "Workspace administrators can review plan limits, renewal date, billing interval, and seat count in Admin Billing Subscription. Upgrade or downgrade eligible plans from subscription settings. Seat changes may be prorated. Cancellation takes effect at the end of the paid term unless the contract specifies otherwise. Data retention after cancellation follows the published retention policy."
+  }
+]

@@ -29,7 +29,7 @@ Excluded: autonomous refunds or subscription changes, GraphRAG, voice support, o
 ## Architecture at a glance
 ![System architecture](assets/system-architecture.svg)
 
-The target stack is a Python/FastAPI modular monolith, LangGraph bounded workflow, PostgreSQL 16 + pgvector, React + TypeScript, provider adapters, Docker Compose, and Langfuse/structured telemetry. These are design choices; the status table in the root README is the source of truth for what is actually implemented.
+The implemented stack is a Python/FastAPI modular monolith, bounded LangGraph workflow, PostgreSQL 16 + pgvector, React + TypeScript, provider adapters, Docker Compose, structured telemetry and optional OpenTelemetry. Dense embeddings and cross-encoder reranking are configurable; use the root README and implementation status for the exact validation boundaries.
 
 ## Demonstration path
 1. Ask a product question and inspect source citations.
@@ -38,12 +38,12 @@ The target stack is a Python/FastAPI modular monolith, LangGraph bounded workflo
 4. Attempt cross-customer and cross-tenant access and confirm denial.
 5. Inject malicious instructions into a test document and verify policy is not overridden.
 6. Ask an unsupported roadmap question and confirm abstention.
-7. Escalate a blocking issue and verify a single idempotent mock ticket.
+7. Submit a blocking issue for tenant-admin approval, approve it as a different administrator, and verify one idempotent mock ticket is created.
 
 Detailed prompts, seeded fictional data, expected outcomes, and screenshot capture instructions: [Demo scenarios](demo-scenarios.md).
 
 ## Current maturity
-**Design + database foundation published.** The PostgreSQL 16 + pgvector schema is in the repository and a GitHub Actions workflow applies it and checks structural invariants. The application API, authentication integration, ingestion/retrieval, workflow, UI, and end-to-end scenarios remain future implementation work.
+**Implemented synthetic full-stack MVP; external and production validation remains open.** The repository includes FastAPI APIs, PostgreSQL migrations/RLS, PDF/DOCX ingestion, optional S3/ClamAV worker paths, sparse/dense/hybrid retrieval, optional cross-encoder reranking, bounded LangGraph orchestration, OIDC/Keycloak integration, governed ticket approvals, React support console, telemetry, hardened local Compose and CI browser/operations checks. CI validates the default local paths. Configured embedding/reranker/NLI benchmarks, live external providers, manual accessibility, host-level recovery and production security review remain acceptance work.
 
 ## What a reviewer can inspect today
 - Product requirements and acceptance criteria

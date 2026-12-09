@@ -1,0 +1,148 @@
+name: OIDC identity provider integration
+on:
+  push:
+    paths:
+      - "backend/app/security.py"
+      - "backend/app/main.py"
+      - "backend/app/config.py"
+      - "database/**"
+      - "identity/**"
+      - "frontend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/identity-provider.yml"
+  pull_request:
+    paths:
+      - "backend/app/security.py"
+      - "backend/app/main.py"
+      - "backend/app/config.py"
+      - "database/**"
+      - "identity/**"
+      - "frontend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/identity-provider.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  keycloak-oidc-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure isolated CI environment
+        run: |
+          cat > .env <<'EOF'
+          APP_ENV=development
+          POSTGRES_PASSWORD=ci-bootstrap-password
+          APP_DB_PASSWORD=ci-runtime-password
+          WORKER_DB_PASSWORD=ci-worker-password
+          JWT_SECRET=ci-only-signing-secret-at-least-32-characters-long
+          OIDC_ISSUER=http://localhost:8080/realms/customer-rag
+          OIDC_AUDIENCE=customer-rag-api
+          OIDC_JWKS_URI=http://keycloak:8080/realms/customer-rag/protocol/openid-connect/certs
+          OIDC_PROVIDER_ID=keycloak-local
+          OIDC_TENANT_CLAIM=tenant_slug
+          KEYCLOAK_ADMIN_USERNAME=admin
+          KEYCLOAK_ADMIN_PASSWORD=ci-keycloak-admin-password
+          EOF
+      - name: Validate Compose configuration
+        run: docker compose --profile identity config -q
+      - name: Start database and apply migrations
+        run: docker compose up -d db migrate
+      - name: Start local Keycloak realm
+        run: docker compose --profile identity up -d keycloak
+      - name: Wait for Keycloak realm import
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8080/realms/customer-rag/.well-known/openid-configuration >/dev/null; then
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose logs keycloak
+          exit 1
+      - name: Provision synthetic application memberships
+        run: docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d support_assistant < identity/keycloak/provision-demo-identities.sql
+      - name: Start API with OIDC enabled
+        run: docker compose up -d --build api
+      - name: Wait for API health
+        run: |
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://localhost:8000/health >/dev/null; then
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose logs api keycloak db
+          exit 1
+      - name: Install frontend and browser dependencies
+        run: |
+          cd frontend
+          npm install
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start browser client with PKCE configuration
+        run: |
+          cd frontend
+          VITE_API_URL=http://localhost:8000 \
+          VITE_OIDC_AUTHORITY=http://localhost:8080/realms/customer-rag \
+          VITE_OIDC_CLIENT_ID=customer-rag-api \
+          VITE_OIDC_REDIRECT_URI=http://localhost:5173/auth/callback \
+          VITE_OIDC_POST_LOGOUT_REDIRECT_URI=http://localhost:5173/ \
+          npm run dev -- --host 0.0.0.0 > /tmp/oidc-frontend.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:5173/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/oidc-frontend.log
+          exit 1
+      - name: Verify browser Authorization Code + PKCE flow
+        run: cd frontend && node e2e/oidc-pkce.mjs
+      - name: Verify provider-issued tokens and resource authorization
+        run: |
+          get_token() {
+            for attempt in $(seq 1 20); do
+            response=$(curl --silent --show-error --write-out '\nHTTP_STATUS:%{http_code}' \
+              http://localhost:8080/realms/customer-rag/protocol/openid-connect/token \
+              -H 'Content-Type: application/x-www-form-urlencoded' \
+              --data-urlencode 'grant_type=password' \
+              --data-urlencode 'client_id=customer-rag-api' \
+              --data-urlencode 'scope=openid' \
+              --data-urlencode "username=$1" \
+              --data-urlencode "password=$2")
+            status=$(printf '%s' "$response" | sed -n 's/^HTTP_STATUS://p')
+            body=$(printf '%s' "$response" | sed '/^HTTP_STATUS:/d')
+            if [ "$status" != "200" ]; then
+              echo "Keycloak token endpoint returned HTTP $status" >&2
+              printf '%s' "$body" | python -c 'import json,sys; d=json.load(sys.stdin); print({k:d.get(k) for k in ("error","error_description") if d.get(k)})' >&2 || true
+              # Retry only transient provider/server responses. A 400 invalid_grant
+              # is a fixture/configuration error and should fail immediately.
+              if [ "$status" = "429" ] || [ "$status" = "000" ] || [ "$status" -ge 500 ]; then
+                if [ "$attempt" -lt 20 ]; then sleep 2; continue; fi
+              fi
+              docker compose logs --tail=120 keycloak >&2
+              return 1
+            fi
+            printf '%s' "$body" | python -c 'import json,sys; data=json.load(sys.stdin); token=data.get("access_token"); assert token, "Keycloak response did not contain an access_token"; print(token)'
+            return 0
+            done
+            return 1
+          }
+          # Retry briefly while Keycloak completes startup, and send safe error details
+          # to stderr so command substitution cannot swallow the diagnostic.
+          MAYA_TOKEN=$(get_token maya@northstar.demo maya-demo)
+          AGENT_TOKEN=$(get_token agent@northstar.demo northstar-demo)
+
+          test "$(curl --silent -o /dev/null -w '%{http_code}' http://localhost:8000/customers/customer-maya -H "Authorization: Bearer $MAYA_TOKEN")" = "200"
+          test "$(curl --silent -o /dev/null -w '%{http_code}' http://localhost:8000/customers/customer-arjun -H "Authorization: Bearer $MAYA_TOKEN")" = "403"
+          test "$(curl --silent -o /dev/null -w '%{http_code}' http://localhost:8000/customers/customer-olivia -H "Authorization: Bearer $MAYA_TOKEN")" = "403"
+          test "$(curl --silent -o /dev/null -w '%{http_code}' http://localhost:8000/customers/customer-arjun -H "Authorization: Bearer $AGENT_TOKEN")" = "200"
+          test "$(curl --silent -o /dev/null -w '%{http_code}' http://localhost:8000/customers/customer-olivia -H "Authorization: Bearer $AGENT_TOKEN")" = "404"
+          test "$(curl --silent -o /dev/null -w '%{http_code}' http://localhost:8000/auth/demo-login -H 'Content-Type: application/json' -d '{"email":"agent@northstar.demo","password":"northstar-demo"}')" = "404"
+
+          docker compose exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d support_assistant \
+            -c "UPDATE tenant_memberships SET status='revoked' WHERE id='30000000-0000-4000-8000-000000000002'"
+          test "$(curl --silent -o /dev/null -w '%{http_code}' http://localhost:8000/customers/customer-maya -H "Authorization: Bearer $MAYA_TOKEN")" = "403"
+          echo "Keycloak OIDC, database membership, tenant boundary and revocation smoke tests passed."
+      - name: Stop identity stack
+        if: always()
+        run: docker compose down -v

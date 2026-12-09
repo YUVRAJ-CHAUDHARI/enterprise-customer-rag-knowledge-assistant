@@ -1,0 +1,127 @@
+{
+  "realm": "customer-rag",
+  "enabled": true,
+  "displayName": "Customer RAG Local Development",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "clients": [
+    {
+      "clientId": "customer-rag-api",
+      "name": "Customer RAG API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "customer-rag-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "tenant-slug",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "tenant_slug",
+            "claim.name": "tenant_slug",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ],
+      "redirectUris": [
+        "http://localhost:5173/auth/callback",
+        "http://localhost:5173/*",
+        "https://localhost:8443/auth/callback",
+        "https://localhost:8443/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "https://localhost:8443"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "20000000-0000-4000-8000-000000000001",
+      "username": "agent@northstar.demo",
+      "email": "agent@northstar.demo",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "tenant_slug": [
+          "northstar-demo"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "northstar-demo",
+          "temporary": false
+        }
+      ],
+      "firstName": "Northstar",
+      "lastName": "Agent",
+      "requiredActions": []
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000002",
+      "username": "maya@northstar.demo",
+      "email": "maya@northstar.demo",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "tenant_slug": [
+          "northstar-demo"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "maya-demo",
+          "temporary": false
+        }
+      ],
+      "firstName": "Maya",
+      "lastName": "Shah",
+      "requiredActions": []
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000003",
+      "username": "agent@bluepeak.demo",
+      "email": "agent@bluepeak.demo",
+      "enabled": true,
+      "emailVerified": true,
+      "attributes": {
+        "tenant_slug": [
+          "bluepeak-demo"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "bluepeak-demo",
+          "temporary": false
+        }
+      ],
+      "firstName": "BluePeak",
+      "lastName": "Agent",
+      "requiredActions": []
+    }
+  ]
+}
