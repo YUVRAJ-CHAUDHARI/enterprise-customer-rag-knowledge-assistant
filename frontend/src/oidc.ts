@@ -10,7 +10,8 @@ export const oidcManager=authority&&clientId?new UserManager({
   post_logout_redirect_uri:import.meta.env.VITE_OIDC_POST_LOGOUT_REDIRECT_URI||window.location.origin,
   response_type:"code",
   scope:"openid profile email",
-  // V1 uses interactive re-authentication at expiry; background silent refresh is disabled.\n  automaticSilentRenew:false,
+  // V1 uses interactive re-authentication at expiry; background silent refresh is disabled.
+  automaticSilentRenew:false,
   monitorSession:false,
   loadUserInfo:false,
   userStore:new WebStorageStateStore({store:window.sessionStorage}),
