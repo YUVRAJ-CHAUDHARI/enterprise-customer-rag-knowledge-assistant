@@ -116,3 +116,8 @@ The default model is cross-encoder/nli-deberta-v3-base; override it with NLI_MOD
 
 
 The remediation branch also adds .github/workflows/semantic-evaluation.yml to install the optional local NLI model and execute the semantic faithfulness benchmark in GitHub Actions. Check the workflow run before quoting its metrics; this job does not require a hosted LLM API key.
+
+
+### Cross-encoder reranker smoke
+
+backend/eval/run_reranker_smoke.py runs a real CrossEncoderReranker against a small synthetic SSO/billing/export ranking example. It is executed by the same semantic-evaluation CI workflow with RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2. This validates model loading and a basic ranking behavior; reranker lift across the full retrieval corpus still requires the configured PostgreSQL benchmark.
